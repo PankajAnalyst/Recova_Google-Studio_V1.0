@@ -1,0 +1,333 @@
+export const STEP1_OPTIONS = [
+  'Interested',
+  'Interested But',
+  'Call Not Received',
+  'Call Back',
+  'Asking for JD',
+  'Not Interested',
+] as const;
+
+export const STEP2_OPTIONS = [
+  'Interested',
+  'Switched Off / N.R',
+  'Call Not Received',
+  'Call Back',
+  'But Long NP',
+  'But Avg Comm.',
+  'But Looking for WFH',
+  'But Out of Budget',
+  'But Less Relevant Exp',
+  'But Location Issue',
+  'Not Interested',
+  'Not Looking for Change',
+  'Recently Joined',
+  'Asking for JD',
+] as const;
+
+export const INTERNAL_SCREENING_OPTIONS = [
+  'NA',
+  'Pending',
+  'Scheduled',
+  'Screen Select',
+  'Screen Reject',
+  'Backout',
+] as const;
+
+export const SHARED_CLIENT_OPTIONS = [
+  'NA',
+  'Expected Pipeline',
+  'Client Pipeline',
+  'Final Pipeline',
+  'Position On Hold',
+  'On Hold - For Now',
+  'Pipeline - On Hold',
+  'Yes',
+] as const;
+
+export const CLIENT_STAGE_OPTIONS = [
+  'NA',
+  'Shortlisting Pending',
+  'To be Interviewed',
+  'Interview Scheduled',
+  'Interviewed - Feedback Pending',
+  'L1 Select',
+  'L1 Reject',
+  'L2 Select',
+  'L2 Reject',
+  'L3 / Manager Select',
+  'Final Select',
+  'Screen Reject',
+  'Backout/Dropped',
+] as const;
+
+export const CANONICAL_STAGES = [
+  'Sourced',
+  'Internal Screening',
+  'Shared with Client',
+  'Client Interview',
+  'Selected',
+  'Offer Stage',
+  'Joined',
+  'Rejected / Dropped',
+  'On Hold',
+] as const;
+
+export const RESUME_SOURCES = [
+  'Naukri',
+  'LinkedIn',
+  'Mass Mail',
+  'Reference',
+  'Old Data',
+  'Direct / Portal',
+  'Internal Referral',
+] as const;
+
+export const WORKING_STATUS_OPTIONS = [
+  'Working',
+  'Serving NP',
+  'Not Working',
+  'On Bench',
+] as const;
+
+export const WORKING_MODE_OPTIONS = ['WFO', 'WFH', 'Hybrid', 'Both'] as const;
+
+export const REASON_FOR_CHANGE_OPTIONS = [
+  'Professional Growth',
+  'Monetary + Profile Upgrade',
+  'Monetary Benefit',
+  'Profile Upgrade',
+  'Project Over',
+  'Project going to Wind Up',
+  'Contract Over',
+  'LayOff',
+  'On Bench',
+  'Location Constraint (Relocation)',
+  'Personal Reasons (Health or Family)',
+  'Workplace Issues (Salary / Unprofessional)',
+  'Shift Timing Concerns (Night Shifts)',
+] as const;
+
+export const ROUND_TYPES = ['Internal', 'L1', 'L2', 'L3', 'Manager', 'HR'] as const;
+
+export const ROUND_STATUSES = [
+  'Scheduled',
+  'Completed - Selected',
+  'Completed - Rejected',
+  'Feedback Pending',
+  'No Show',
+  'Rescheduled',
+] as const;
+
+export const OFFER_ACCEPTANCE_OPTIONS = [
+  'Draft',
+  'Released',
+  'Counter Offer',
+  'Accepted',
+  'Declined',
+  'Backed Out',
+] as const;
+
+export const BGV_STATUS_OPTIONS = ['Pending', 'In Progress', 'Cleared', 'Flagged'] as const;
+
+export const EXIT_TYPES = [
+  'Voluntary',
+  'Terminated',
+  'Contract End',
+  'Client Ramp-Down',
+  'Absconding',
+] as const;
+
+export const FNF_STATUS_OPTIONS = ['Pending', 'In Progress', 'Settled'] as const;
+
+export function normalizePhone(raw: string | null | undefined): string {
+  if (!raw) return '';
+  const digits = String(raw).replace(/\D/g, '');
+  if (digits.length >= 10) return digits.slice(-10);
+  return digits;
+}
+
+export function normalizeEmail(raw: string | null | undefined): string {
+  if (!raw) return '';
+  return String(raw).trim().toLowerCase().replace(/\s+/g, '');
+}
+
+export function deriveCanonicalStage(params: {
+  step1Status?: string | null;
+  internalScreening?: string | null;
+  sharedWithClient?: string | null;
+  clientStageStatus?: string | null;
+  offerStatus?: string | null;
+  hasEmployee?: boolean;
+}): string {
+  if (params.hasEmployee) return 'Joined';
+
+  const offer = (params.offerStatus || '').trim();
+  if (offer && ['Draft', 'Released', 'Counter Offer', 'Accepted'].includes(offer)) {
+    return 'Offer Stage';
+  }
+  if (offer && ['Declined', 'Backed Out'].includes(offer)) {
+    return 'Rejected / Dropped';
+  }
+
+  const cs = (params.clientStageStatus || '').trim();
+  if (cs === 'Final Select') return 'Selected';
+  if (['L1 Reject', 'L2 Reject', 'Screen Reject', 'Backout/Dropped'].includes(cs)) {
+    return 'Rejected / Dropped';
+  }
+  if (
+    [
+      'Interview Scheduled',
+      'Interviewed - Feedback Pending',
+      'To be Interviewed',
+      'L1 Select',
+      'L2 Select',
+      'L3 / Manager Select',
+    ].includes(cs)
+  ) {
+    return 'Client Interview';
+  }
+
+  const shared = (params.sharedWithClient || '').trim();
+  if (['Position On Hold', 'On Hold - For Now', 'Pipeline - On Hold'].includes(shared)) {
+    return 'On Hold';
+  }
+  if (shared === 'Yes' || cs === 'Shortlisting Pending') {
+    return 'Shared with Client';
+  }
+
+  const scr = (params.internalScreening || '').trim();
+  if (['Screen Reject', 'Backout'].includes(scr)) return 'Rejected / Dropped';
+  if (['Pending', 'Scheduled', 'Screen Select'].includes(scr)) return 'Internal Screening';
+
+  const s1 = (params.step1Status || '').trim();
+  if (s1 === 'Not Interested') return 'Rejected / Dropped';
+
+  return 'Sourced';
+}
+
+export function parseSafeDate(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const cleaned = String(raw).trim();
+  if (!cleaned || cleaned === '0' || cleaned.toUpperCase() === 'NA') return null;
+
+  // Already YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}$/.test(cleaned)) {
+    const year = parseInt(cleaned.slice(0, 4), 10);
+    if (year < 1940 || year > 2040) return null;
+    return cleaned;
+  }
+
+  // Handle DD-MMM-YYYY or DD MMM YYYY or MM/DD/YYYY
+  const d = new Date(cleaned);
+  if (!Number.isNaN(d.getTime())) {
+    const y = d.getFullYear();
+    if (y < 1940 || y > 2040) return null;
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+  return null;
+}
+
+export function parseSafeNumber(raw: string | number | null | undefined): number | null {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
+  const s = String(raw).trim();
+  if (!s || s.toUpperCase() === 'NA') return null;
+  const match = s.match(/-?\d+(\.\d+)?/);
+  if (!match) return null;
+  const n = parseFloat(match[0]);
+  return Number.isFinite(n) ? n : null;
+}
+
+export function calculateAgeFromDob(dob: string | null | undefined): number | null {
+  if (!dob) return null;
+  const parsed = parseSafeDate(dob);
+  if (!parsed) return null;
+  const birth = new Date(`${parsed}T00:00:00`);
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const m = today.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age -= 1;
+  return age >= 16 && age <= 85 ? age : null;
+}
+
+export function calculateAgeingMonths(dateStr: string | null | undefined): number {
+  if (!dateStr) return 0;
+  const parsed = parseSafeDate(dateStr);
+  if (!parsed) return 0;
+  const start = new Date(`${parsed}T00:00:00`).getTime();
+  const diffDays = Math.max(0, (Date.now() - start) / (1000 * 60 * 60 * 24));
+  return Number((diffDays / 30.44).toFixed(1));
+}
+
+export function calculateDaysSince(dateStr: string | null | undefined): number {
+  if (!dateStr) return 0;
+  const parsed = parseSafeDate(dateStr);
+  if (!parsed) return 0;
+  const start = new Date(`${parsed}T00:00:00`).getTime();
+  return Math.max(0, Math.floor((Date.now() - start) / (1000 * 60 * 60 * 24)));
+}
+
+export function formatDateShort(dateStr: string | null | undefined): string {
+  if (!dateStr) return '—';
+  const parsed = parseSafeDate(dateStr);
+  if (!parsed) return dateStr;
+  const d = new Date(`${parsed}T00:00:00`);
+  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+export function csvEscape(value: unknown): string {
+  const s = value === null || value === undefined ? '' : String(value);
+  if (/[",\n\r]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+export function sanitizeSkillTypo(skill: string): string {
+  const s = skill.trim().replace(/\s+/g, ' ');
+  return s
+    .replace(/\bMicsoervices\b/gi, 'Microservices')
+    .replace(/\bWatefall\b/gi, 'Waterfall')
+    .replace(/\bCertfication\b/gi, 'Certification');
+}
+
+export function todayIso(): string {
+  const d = new Date();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+export interface UserProfile {
+  id: number;
+  uid: string;
+  email: string;
+  fullName: string;
+  role: 'admin' | 'commercial' | 'recruiting_lead' | 'recruiter' | 'viewer';
+  isActive: boolean;
+  permissions?: import('./rbac.ts').PermissionMap;
+}
+
+export interface SkillEntry {
+  id?: number;
+  skillName: string;
+  yearsExp: number | null;
+}
+
+export interface DuplicateMatch {
+  candidateId: number;
+  candidateName: string;
+  matchedOn: 'phone' | 'email' | 'both';
+  phoneMasked: string;
+  emailMasked: string;
+  ownerUserId: number;
+  ownerName: string;
+  ownerEmail: string;
+  isOwnRecord: boolean;
+  latestClient: string | null;
+  latestOpening: string | null;
+  latestStage: string | null;
+  sourcedDate: string | null;
+}

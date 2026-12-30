@@ -1,0 +1,6 @@
+{
+  "name": "TalentLedger",
+  "description": "End-to-end recruitment ATS and workforce lifecycle platform with duplicate ownership detection, client interview tracking, offers, joined employees, and exit management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,653 @@
+import { useMemo, useState } from 'react';
+import {
+  api,
+  type DeploymentItem,
+  type DeploymentSummary,
+  type EmployeeItem,
+  type RateCardItem,
+} from '../lib/api';
+import {
+  DEPLOYMENT_STATUSES,
+  EXP_SLABS,
+  PAYMENT_TERMS_OPTIONS,
+  computeDeploymentMetrics,
+  formatInr,
+  formatLpa,
+  getExpSlabTone,
+} from '../shared/rbac';
+import { formatDateShort } from '../shared/ats';
+import { Plus, Trash2, X } from 'lucide-react';
+
+interface DeploymentsTabProps {
+  deployments: DeploymentItem[];
+  summary: DeploymentSummary;
+  rateCards: RateCardItem[];
+  joinedEmployees: EmployeeItem[];
+  canEdit: boolean;
+  canDelete: boolean;
+  onMutated: () => void;
+  onNotify: (msg: string, type?: 'success' | 'error') => void;
+}
+
+const STATUS_TABS = ['All', ...DEPLOYMENT_STATUSES] as const;
+
+export function DeploymentsTab({
+  deployments,
+  summary,
+  rateCards,
+  joinedEmployees,
+  canEdit,
+  canDelete,
+  onMutated,
+  onNotify,
+}: DeploymentsTabProps) {
+  const [statusFilter, setStatusFilter] = useState<string>('All');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<DeploymentItem | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  // Form fields
+  const [employeeId, setEmployeeId] = useState('');
+  const [rateCardId, setRateCardId] = useState('');
+  const [consultantName, setConsultantName] = useState('');
+  const [clientName, setClientName] = useState('');
+  const [roleTitle, setRoleTitle] = useState('');
+  const [expSlab, setExpSlab] = useState<string>('5-8');
+  const [dailyRateInr, setDailyRateInr] = useState('12000');
+  const [billableDaysPerMonth, setBillableDaysPerMonth] = useState('22');
+  const [costCtcLpa, setCostCtcLpa] = useState('14.5');
+  const [poNumber, setPoNumber] = useState('');
+  const [poStartDate, setPoStartDate] = useState('');
+  const [poEndDate, setPoEndDate] = useState('');
+  const [billingStatus, setBillingStatus] = useState<string>('Active');
+  const [paymentTerms, setPaymentTerms] = useState<string>('Net 30');
+  const [notes, setNotes] = useState('');
+
+  const filtered = useMemo(() => {
+    if (statusFilter === 'All') return deployments;
+    return deployments.filter((d) => d.billingStatus === statusFilter);
+  }, [deployments, statusFilter]);
+
+  const openAdd = () => {
+    setEditing(null);
+    setEmployeeId('');
+    setRateCardId('');
+    setConsultantName('');
+    setClientName('CNH');
+    setRoleTitle('');
+    setExpSlab('5-8');
+    setDailyRateInr('12771');
+    setBillableDaysPerMonth('22');
+    setCostCtcLpa('14.5');
+    setPoNumber('');
+    setPoStartDate('');
+    setPoEndDate('');
+    setBillingStatus('Active');
+    setPaymentTerms('Net 30');
+    setNotes('');
+    setModalOpen(true);
+  };
+
+  const openEdit = (d: DeploymentItem) => {
+    setEditing(d);
+    setEmployeeId(d.employeeId ? String(d.employeeId) : '');
+    setRateCardId(d.rateCardId ? String(d.rateCardId) : '');
+    setConsultantName(d.consultantName);
+    setClientName(d.clientName);
+    setRoleTitle(d.roleTitle);
+    setExpSlab(d.expSlab);
+    setDailyRateInr(String(d.dailyRateInr));
+    setBillableDaysPerMonth(String(d.billableDaysPerMonth || 22));
+    setCostCtcLpa(String(d.costCtcLpa));
+    setPoNumber(d.poNumber || '');
+    setPoStartDate(d.poStartDate || '');
+    setPoEndDate(d.poEndDate || '');
+    setBillingStatus(d.billingStatus);
+    setPaymentTerms(d.paymentTerms || 'Net 30');
+    setNotes(d.notes || '');
+    setModalOpen(true);
+  };
+
+  const handlePickEmployee = (empIdStr: string) => {
+    setEmployeeId(empIdStr);
+    const emp = joinedEmployees.find((e) => String(e.id) === empIdStr);
+    if (!emp) return;
+    setConsultantName(emp.candidateName);
+    setClientName(emp.clientName);
+    setRoleTitle(emp.designation);
+    if (emp.finalCtc !== null) setCostCtcLpa(String(emp.finalCtc));
+    setPoStartDate(emp.doj);
+  };
+
+  const handlePickRateCard = (rcIdStr: string) => {
+    setRateCardId(rcIdStr);
+    const rc = rateCards.find((r) => String(r.id) === rcIdStr);
+    if (!rc) return;
+    setDailyRateInr(String(rc.dailyRateInr));
+    setExpSlab(rc.expSlab);
+    if (!clientName) setClientName(rc.clientName);
+  };
+
+  const live = computeDeploymentMetrics(
+    Number(dailyRateInr) || 0,
+    Number(billableDaysPerMonth) || 22,
+    Number(costCtcLpa) || 0,
+  );
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const payload = {
+        employeeId: employeeId ? Number(employeeId) : null,
+        rateCardId: rateCardId ? Number(rateCardId) : null,
+        consultantName: consultantName.trim(),
+        clientName: clientName.trim(),
+        roleTitle: roleTitle.trim(),
+        expSlab,
+        dailyRateInr: Number(dailyRateInr),
+        billableDaysPerMonth: Number(billableDaysPerMonth) || 22,
+        costCtcLpa: Number(costCtcLpa),
+        poNumber: poNumber.trim() || null,
+        poStartDate: poStartDate || null,
+        poEndDate: poEndDate || null,
+        billingStatus,
+        paymentTerms,
+        notes: notes.trim() || null,
+      };
+      if (editing) {
+        await api.updateDeployment(editing.id, payload);
+        onNotify(`Updated deployment for ${payload.consultantName}.`);
+      } else {
+        await api.createDeployment(payload);
+        onNotify(`Added deployment for ${payload.consultantName}.`);
+      }
+      setModalOpen(false);
+      onMutated();
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Unable to save deployment.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (item: DeploymentItem) => {
+    if (!window.confirm(`Delete deployment record for ${item.consultantName}?`)) return;
+    try {
+      await api.deleteDeployment(item.id);
+      onNotify('Deployment deleted.');
+      onMutated();
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Delete failed.', 'error');
+    }
+  };
+
+  const daysUntilPoEnd = (dateStr: string | null) => {
+    if (!dateStr) return null;
+    const diff = (new Date(`${dateStr}T00:00:00`).getTime() - Date.now()) / (1000 * 60 * 60 * 24);
+    return Math.ceil(diff);
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* KPI Rollup Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
+          <div className="text-[11px] font-medium text-[#64748B]">Active Deployments</div>
+          <div className="text-2xl font-semibold font-mono tabular-nums text-[#0F172A] mt-1">
+            {summary.activeCount}
+          </div>
+          <div className="text-[11px] text-[#64748B] mt-0.5">Billable consultants</div>
+        </div>
+        <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
+          <div className="text-[11px] font-medium text-[#64748B]">Monthly Billing</div>
+          <div className="text-2xl font-semibold font-mono tabular-nums text-[#1D4ED8] mt-1">
+            ₹{formatLpa(summary.totalMonthlyBillingLpa)}L
+          </div>
+          <div className="text-[11px] text-[#64748B] mt-0.5">Active run-rate / mo</div>
+        </div>
+        <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
+          <div className="text-[11px] font-medium text-[#64748B]">Annualized Margin</div>
+          <div className="text-2xl font-semibold font-mono tabular-nums text-[#15803D] mt-1">
+            ₹{formatLpa(summary.totalAnnualMarginLpa)}L
+          </div>
+          <div className="text-[11px] text-[#64748B] mt-0.5">Gross revenue − CTC</div>
+        </div>
+        <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
+          <div className="text-[11px] font-medium text-[#64748B]">Avg Margin %</div>
+          <div className="text-2xl font-semibold font-mono tabular-nums text-[#0F172A] mt-1">
+            {summary.avgMarginPct.toFixed(1)}%
+          </div>
+          <div className="text-[11px] text-[#64748B] mt-0.5">Across active POs</div>
+        </div>
+        <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
+          <div className="text-[11px] font-medium text-[#64748B]">Ending Soon</div>
+          <div className="text-2xl font-semibold font-mono tabular-nums text-[#B45309] mt-1">
+            {summary.endingSoonCount}
+          </div>
+          <div className="text-[11px] text-[#64748B] mt-0.5">Needs renewal / exit</div>
+        </div>
+      </div>
+
+      {/* Filters & Action */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-2">
+        <div className="flex items-center gap-5">
+          {STATUS_TABS.map((t) => (
+            <button
+              key={t}
+              onClick={() => setStatusFilter(t)}
+              className={`pb-1.5 text-xs font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                statusFilter === t
+                  ? 'border-[#1D4ED8] text-[#1D4ED8]'
+                  : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        {canEdit && (
+          <button
+            onClick={openAdd}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Deployment</span>
+          </button>
+        )}
+      </div>
+
+      {/* Table */}
+      <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
+              <tr className="text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
+                <th className="px-4 py-2.5">Consultant</th>
+                <th className="px-3 py-2.5">Client · Role</th>
+                <th className="px-3 py-2.5 text-right">Daily Rate (₹)</th>
+                <th className="px-3 py-2.5 text-right">Monthly Bill</th>
+                <th className="px-3 py-2.5 text-right">Cost CTC (L)</th>
+                <th className="px-3 py-2.5 text-right">Margin (Yr)</th>
+                <th className="px-3 py-2.5">PO & Renewal</th>
+                <th className="px-4 py-2.5">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E2E8F0]">
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="p-8 text-center text-xs text-[#64748B]">
+                    No IT deployments in this view.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((d) => {
+                  const daysLeft = daysUntilPoEnd(d.poEndDate);
+                  const expiringSoon = daysLeft !== null && daysLeft >= 0 && daysLeft <= 30;
+                  return (
+                    <tr
+                      key={d.id}
+                      onClick={() => canEdit && openEdit(d)}
+                      className={`h-12 ${canEdit ? 'hover:bg-[#F8FAFC] cursor-pointer' : ''}`}
+                    >
+                      <td className="px-4 py-2">
+                        <div className="text-xs font-medium text-[#0F172A]">{d.consultantName}</div>
+                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#64748B]">
+                          <span
+                            className={`inline-flex items-center px-1.5 py-0 rounded-full text-[10px] font-mono tabular-nums font-semibold ${getExpSlabTone(
+                              d.expSlab,
+                            )}`}
+                          >
+                            {d.expSlab}
+                          </span>
+                          <span>·</span>
+                          <span className="font-mono">{d.paymentTerms}</span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="text-xs font-medium text-[#334155]">{d.clientName}</div>
+                        <div className="text-[11px] text-[#64748B] truncate max-w-[180px]">
+                          {d.roleTitle}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2 text-right whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center justify-end min-w-[66px] px-2.5 py-0.5 rounded-md text-xs font-mono tabular-nums font-semibold ${getExpSlabTone(
+                            d.expSlab,
+                          )}`}
+                        >
+                          {formatInr(d.dailyRateInr)}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 text-right text-xs font-mono tabular-nums text-[#0F172A]">
+                        ₹{formatLpa(d.monthlyBillingLpa)}L
+                      </td>
+                      <td className="px-3 py-2 text-right text-xs font-mono tabular-nums text-[#334155]">
+                        {formatLpa(d.costCtcLpa)}
+                      </td>
+                      <td
+                        className={`px-3 py-2 text-right text-xs font-mono tabular-nums font-semibold ${
+                          d.grossMarginLpa >= 0 ? 'text-[#15803D]' : 'text-[#B91C1C]'
+                        }`}
+                      >
+                        {formatLpa(d.grossMarginLpa)}L ({d.marginPct.toFixed(0)}%)
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="text-xs font-mono text-[#334155]">{d.poNumber || '—'}</div>
+                        <div
+                          className={`text-[11px] font-mono tabular-nums ${
+                            expiringSoon ? 'text-[#B45309] font-medium' : 'text-[#64748B]'
+                          }`}
+                        >
+                          Ends {formatDateShort(d.poEndDate)}
+                          {expiringSoon ? ` (${daysLeft}d)` : ''}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2">
+                        <span
+                          className={`text-xs font-medium ${
+                            d.billingStatus === 'Active'
+                              ? 'text-[#15803D]'
+                              : d.billingStatus === 'Ending Soon'
+                                ? 'text-[#B45309]'
+                                : d.billingStatus === 'Hold'
+                                  ? 'text-[#475569]'
+                                  : 'text-[#B91C1C]'
+                          }`}
+                        >
+                          {d.billingStatus}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Add/Edit Deployment Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/30">
+          <div className="w-full max-w-2xl bg-white border border-[#E2E8F0] rounded-lg max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-[#0F172A]">
+                {editing ? 'Edit IT Deployment' : 'Add IT Deployment'}
+              </h3>
+              <button onClick={() => setModalOpen(false)} className="text-[#64748B] cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-5 space-y-4">
+              {/* Smart Auto-Fill Pickers */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                    Link Joined Employee (Auto-fills CTC)
+                  </label>
+                  <select
+                    value={employeeId}
+                    onChange={(e) => handlePickEmployee(e.target.value)}
+                    className="w-full h-8 px-2 text-xs bg-white border border-[#E2E8F0] rounded"
+                  >
+                    <option value="">Manual entry...</option>
+                    {joinedEmployees.map((emp) => (
+                      <option key={emp.id} value={String(emp.id)}>
+                        {emp.candidateName} ({emp.clientName} · {emp.employeeCode})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                    Apply Rate Card (Auto-fills Daily Rate)
+                  </label>
+                  <select
+                    value={rateCardId}
+                    onChange={(e) => handlePickRateCard(e.target.value)}
+                    className="w-full h-8 px-2 text-xs bg-white border border-[#E2E8F0] rounded"
+                  >
+                    <option value="">Select rate card...</option>
+                    {rateCards.map((rc) => (
+                      <option key={rc.id} value={String(rc.id)}>
+                        {rc.clientName} · {rc.expSlab} · ₹{formatInr(rc.dailyRateInr)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                    Consultant Name *
+                  </label>
+                  <input
+                    required
+                    value={consultantName}
+                    onChange={(e) => setConsultantName(e.target.value)}
+                    className="w-full h-9 px-3 text-xs border border-[#E2E8F0] rounded-md"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">Client *</label>
+                  <input
+                    required
+                    value={clientName}
+                    onChange={(e) => setClientName(e.target.value)}
+                    className="w-full h-9 px-3 text-xs border border-[#E2E8F0] rounded-md"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                    Role / Designation *
+                  </label>
+                  <input
+                    required
+                    value={roleTitle}
+                    onChange={(e) => setRoleTitle(e.target.value)}
+                    className="w-full h-9 px-3 text-xs border border-[#E2E8F0] rounded-md"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">Exp Slab</label>
+                  <select
+                    value={expSlab}
+                    onChange={(e) => setExpSlab(e.target.value)}
+                    className="w-full h-9 px-2.5 text-xs font-mono bg-white border border-[#E2E8F0] rounded-md"
+                  >
+                    {EXP_SLABS.map((s) => (
+                      <option key={s} value={s}>
+                        {s} Years
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3 pt-2 border-t border-[#E2E8F0]">
+                <div>
+                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                    Daily Rate (₹) *
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    min="0"
+                    value={dailyRateInr}
+                    onChange={(e) => setDailyRateInr(e.target.value)}
+                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                    Days / Month
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="31"
+                    value={billableDaysPerMonth}
+                    onChange={(e) => setBillableDaysPerMonth(e.target.value)}
+                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                    Cost CTC (LPA) *
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    value={costCtcLpa}
+                    onChange={(e) => setCostCtcLpa(e.target.value)}
+                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  />
+                </div>
+              </div>
+
+              {/* Live Billing & Margin Preview */}
+              <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-3 grid grid-cols-4 gap-2 text-center">
+                <div>
+                  <div className="text-[10px] uppercase text-[#64748B]">Monthly Bill</div>
+                  <div className="text-xs font-mono tabular-nums font-semibold text-[#1D4ED8] mt-0.5">
+                    ₹{formatLpa(live.monthlyBillingLpa)}L
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] uppercase text-[#64748B]">Annual Bill</div>
+                  <div className="text-xs font-mono tabular-nums font-semibold text-[#B45309] mt-0.5">
+                    ₹{formatLpa(live.annualBillingLpa)}L
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] uppercase text-[#64748B]">Gross Margin</div>
+                  <div
+                    className={`text-xs font-mono tabular-nums font-semibold mt-0.5 ${
+                      live.grossMarginLpa >= 0 ? 'text-[#15803D]' : 'text-[#B91C1C]'
+                    }`}
+                  >
+                    ₹{formatLpa(live.grossMarginLpa)}L
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] uppercase text-[#64748B]">Margin %</div>
+                  <div className="text-xs font-mono tabular-nums font-semibold text-[#0F172A] mt-0.5">
+                    {live.marginPct.toFixed(1)}%
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">PO Number</label>
+                  <input
+                    value={poNumber}
+                    onChange={(e) => setPoNumber(e.target.value)}
+                    className="w-full h-9 px-2.5 text-xs font-mono border border-[#E2E8F0] rounded-md"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">PO Start</label>
+                  <input
+                    type="date"
+                    value={poStartDate}
+                    onChange={(e) => setPoStartDate(e.target.value)}
+                    className="w-full h-9 px-2 text-xs font-mono border border-[#E2E8F0] rounded-md"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">PO End</label>
+                  <input
+                    type="date"
+                    value={poEndDate}
+                    onChange={(e) => setPoEndDate(e.target.value)}
+                    className="w-full h-9 px-2 text-xs font-mono border border-[#E2E8F0] rounded-md"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">Status</label>
+                  <select
+                    value={billingStatus}
+                    onChange={(e) => setBillingStatus(e.target.value)}
+                    className="w-full h-9 px-2 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                  >
+                    {DEPLOYMENT_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                    Payment Terms
+                  </label>
+                  <select
+                    value={paymentTerms}
+                    onChange={(e) => setPaymentTerms(e.target.value)}
+                    className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                  >
+                    {PAYMENT_TERMS_OPTIONS.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">Notes</label>
+                  <input
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    className="w-full h-9 px-3 text-xs border border-[#E2E8F0] rounded-md"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 flex items-center justify-between gap-2 border-t border-[#E2E8F0]">
+                {editing && canDelete ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModalOpen(false);
+                      handleDelete(editing);
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#B91C1C] hover:underline cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete
+                  </button>
+                ) : (
+                  <span />
+                )}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalOpen(false)}
+                    className="px-3 py-1.5 text-xs text-[#334155] border border-[#E2E8F0] rounded-md cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="px-4 py-1.5 text-xs font-medium text-white bg-[#1D4ED8] rounded-md cursor-pointer disabled:opacity-50"
+                  >
+                    {saving ? 'Saving...' : editing ? 'Save Deployment' : 'Add Deployment'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

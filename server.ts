@@ -31,7 +31,9 @@ import { requireAuth, type AuthRequest } from './src/middleware/auth.ts';
 import { getUserEffectivePermissions, seedCommercialDataIfNeeded } from './src/db/rbac-service.ts';
 import { registerAdminAndCommercialRoutes, assertPerm } from './src/routes/admin-commercial.ts';
 import { registerInterviewRoutes, seedInterviewRoundsIfNeeded } from './src/routes/interviews.ts';
+import { registerResumeParserRoute } from './src/routes/resume-parser.ts';
 import {
+  computeSlaStatus,
   csvEscape,
   deriveCanonicalStage,
   normalizeEmail,
@@ -46,7 +48,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '15mb' }));
 
 // Helper to resolve DB user from verified Firebase Auth request
 async function resolveCurrentUser(req: AuthRequest) {
@@ -117,9 +119,10 @@ app.get('/api/me', requireAuth, async (req: AuthRequest, res: Response) => {
   }
 });
 
-// Mount Admin Panel, Commercial Data & Interview Tracker routes
+// Mount Admin Panel, Commercial Data, Interview Tracker & Resume Parser routes
 registerAdminAndCommercialRoutes(app);
 registerInterviewRoutes(app);
+registerResumeParserRoute(app);
 
 // 2. Team directory & admin role management
 app.get('/api/team', requireAuth, async (req: AuthRequest, res: Response) => {
@@ -575,10 +578,12 @@ app.get('/api/applications', requireAuth, async (req: AuthRequest, res: Response
         step1Status: applications.step1Status,
         step2Detailed: applications.step2Detailed,
         internalScreening: applications.internalScreening,
+        assignedToInternal: applications.assignedToInternal,
         sharedWithClient: applications.sharedWithClient,
         sharedWithClientDate: applications.sharedWithClientDate,
         clientStageStatus: applications.clientStageStatus,
         currentStage: applications.currentStage,
+        stageEnteredAt: applications.stageEnteredAt,
         comments: applications.comments,
         offerStatus: offers.acceptanceStatus,
         offeredTotalCtc: offers.offeredTotalCtc,
@@ -602,15 +607,22 @@ app.get('/api/applications', requireAuth, async (req: AuthRequest, res: Response
     // Batch fetch skills for returned candidates
     const candIds = [...new Set(rows.map((r) => r.candidateId))];
     const skillsMap = new Map<number, Array<{ id: number; skillName: string; yearsExp: number | null }>>();
+    const candSubCounts = new Map<number, number>();
     if (candIds.length > 0) {
-      const skillRows = await db
-        .select()
-        .from(candidateSkills)
-        .where(inArray(candidateSkills.candidateId, candIds));
+      const [skillRows, subRows] = await Promise.all([
+        db.select().from(candidateSkills).where(inArray(candidateSkills.candidateId, candIds)),
+        db
+          .select({ candidateId: applications.candidateId })
+          .from(applications)
+          .where(inArray(applications.candidateId, candIds)),
+      ]);
       for (const s of skillRows) {
         const list = skillsMap.get(s.candidateId) ?? [];
         list.push({ id: s.id, skillName: s.skillName, yearsExp: toNumOrNull(s.yearsExp) });
         skillsMap.set(s.candidateId, list);
+      }
+      for (const sr of subRows) {
+        candSubCounts.set(sr.candidateId, (candSubCounts.get(sr.candidateId) ?? 0) + 1);
       }
     }
 
@@ -640,6 +652,15 @@ app.get('/api/applications', requireAuth, async (req: AuthRequest, res: Response
         offeredTotalCtc: toNumOrNull(r.offeredTotalCtc),
         skills,
         roundsCount: roundCounts.get(r.id) ?? 0,
+        candidateSubmissionsCount: candSubCounts.get(r.candidateId) ?? 1,
+        sla: computeSlaStatus({
+          currentStage: r.currentStage,
+          internalScreening: r.internalScreening,
+          clientStageStatus: r.clientStageStatus,
+          sharedWithClient: r.sharedWithClient,
+          stageEnteredAt: r.stageEnteredAt,
+          sourcedDate: r.sourcedDate,
+        }),
       };
     });
 
@@ -883,6 +904,18 @@ app.post('/api/applications', requireAuth, async (req: AuthRequest, res: Respons
       if (currentUser.role !== 'admin' && existing.ownerUserId !== currentUser.id) {
         throw new HttpError(403, 'This candidate belongs to another recruiter.');
       }
+      // Enforce unique (candidateId, openingId)
+      const [dupPair] = await db
+        .select({ id: applications.id })
+        .from(applications)
+        .where(and(eq(applications.candidateId, existing.id), eq(applications.openingId, body.openingId)))
+        .limit(1);
+      if (dupPair) {
+        throw new HttpError(
+          409,
+          'This candidate already has an active submission row for the selected Client & Opening.',
+        );
+      }
       candidateId = existing.id;
     } else {
       const dupes = await checkDuplicates({
@@ -892,9 +925,22 @@ app.post('/api/applications', requireAuth, async (req: AuthRequest, res: Respons
         isAdmin: currentUser.role === 'admin',
       });
       if (dupes.length > 0) {
+        const match = dupes[0];
+        const canReuse = match.isOwnRecord || currentUser.role === 'admin';
+        const alreadyInOpening = (match.existingOpeningIds || []).includes(body.openingId);
+        if (alreadyInOpening) {
+          res.status(409).json({
+            error: `${match.candidateName} is already submitted to this exact Client & Opening.`,
+            matches: dupes,
+          });
+          return;
+        }
         res.status(409).json({
-          error: `Duplicate candidate already owned by ${dupes[0].ownerName}.`,
+          error: canReuse
+            ? `${match.candidateName} already exists in your profile. Click "Reuse Profile for New Position" to add a new submission row.`
+            : `Duplicate candidate already owned by ${match.ownerName}.`,
           matches: dupes,
+          canReuseForNewOpening: canReuse,
         });
         return;
       }
@@ -918,13 +964,15 @@ app.post('/api/applications', requireAuth, async (req: AuthRequest, res: Respons
           currentFixedCtc: toDecStr(body.currentFixedCtc),
           currentVariableCtc: toDecStr(body.currentVariableCtc),
           expectedCtc: toDecStr(body.expectedCtc),
-          officialNoticeDays: parseSafeNumber(body.officialNoticeDays)
-            ? Math.round(parseSafeNumber(body.officialNoticeDays)!)
-            : null,
+          officialNoticeDays: (() => {
+            const n = parseSafeNumber(body.officialNoticeDays);
+            return n !== null ? Math.round(n) : null;
+          })(),
           canJoinIn: body.canJoinIn ?? null,
-          npBuybackDays: parseSafeNumber(body.npBuybackDays)
-            ? Math.round(parseSafeNumber(body.npBuybackDays)!)
-            : null,
+          npBuybackDays: (() => {
+            const n = parseSafeNumber(body.npBuybackDays);
+            return n !== null ? Math.round(n) : null;
+          })(),
           lastWorkingDay: parseSafeDate(body.lastWorkingDay),
           reasonForChange: body.reasonForChange ?? null,
           workingStatus: body.workingStatus ?? null,
@@ -957,7 +1005,10 @@ app.post('/api/applications', requireAuth, async (req: AuthRequest, res: Respons
     }
 
     const step1Status = body.step1Status || 'Interested';
-    const internalScreening = body.internalScreening || 'Pending';
+    const internalScreening = body.internalScreening || 'NA';
+    const assignedToInternal = ['Pending', 'Scheduled', 'On Hold', 'Screen Select', 'Screen Reject', 'Backout'].includes(
+      internalScreening,
+    );
     const sharedWithClient = body.sharedWithClient || 'NA';
     const clientStageStatus = body.clientStageStatus || 'NA';
 
@@ -980,10 +1031,12 @@ app.post('/api/applications', requireAuth, async (req: AuthRequest, res: Respons
         step1Status,
         step2Detailed: body.step2Detailed ?? null,
         internalScreening,
+        assignedToInternal,
         sharedWithClient,
         sharedWithClientDate: parseSafeDate(body.sharedWithClientDate),
         clientStageStatus,
         currentStage: stage,
+        stageEnteredAt: new Date(),
         comments: body.comments ?? null,
       })
       .returning();
@@ -991,9 +1044,11 @@ app.post('/api/applications', requireAuth, async (req: AuthRequest, res: Respons
     await logActivity({
       entityType: 'application',
       entityId: createdApp.id,
-      action: 'created',
+      action: body.reuseOwnCandidateId ? 'multi_position_submission' : 'created',
       actorUserId: currentUser.id,
-      summary: `Added ${body.fullName} at stage "${stage}"`,
+      summary: body.reuseOwnCandidateId
+        ? `Submitted existing profile ${body.fullName} to new position at stage "${stage}"`
+        : `Added ${body.fullName} at stage "${stage}"`,
     });
 
     res.status(201).json({ id: createdApp.id, application: createdApp });
@@ -1167,6 +1222,16 @@ app.patch('/api/applications/:id', requireAuth, async (req: AuthRequest, res: Re
       hasEmployee: Boolean(empRow),
     });
 
+    const stageChanged =
+      nextStage !== existingApp.currentStage ||
+      nextScreening !== existingApp.internalScreening ||
+      nextClientStage !== existingApp.clientStageStatus;
+    const assignedToInternal =
+      nextShared === 'Yes' ||
+      ['Pending', 'Scheduled', 'On Hold', 'Screen Select', 'Screen Reject', 'Backout'].includes(nextScreening)
+        ? true
+        : existingApp.assignedToInternal;
+
     const [updatedApp] = await db
       .update(applications)
       .set({
@@ -1178,10 +1243,12 @@ app.patch('/api/applications/:id', requireAuth, async (req: AuthRequest, res: Re
         step1Status: nextStep1,
         ...(body.step2Detailed !== undefined ? { step2Detailed: body.step2Detailed } : {}),
         internalScreening: nextScreening,
+        assignedToInternal,
         sharedWithClient: nextShared,
         sharedWithClientDate: nextSharedDate,
         clientStageStatus: nextClientStage,
         currentStage: nextStage,
+        ...(stageChanged ? { stageEnteredAt: new Date() } : {}),
         ...(body.comments !== undefined ? { comments: body.comments } : {}),
         updatedAt: new Date(),
       })

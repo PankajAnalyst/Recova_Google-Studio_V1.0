@@ -8,6 +8,7 @@ import {
   serial,
   text,
   timestamp,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 
 export const users = pgTable('users', {
@@ -141,19 +142,23 @@ export const applications = pgTable(
     step1Status: text('step1_status').notNull().default('Interested'),
     step2Detailed: text('step2_detailed'),
     internalScreening: text('internal_screening').notNull().default('Pending'),
+    assignedToInternal: boolean('assigned_to_internal').notNull().default(false),
     sharedWithClient: text('shared_with_client').notNull().default('NA'),
     sharedWithClientDate: text('shared_with_client_date'),
     clientStageStatus: text('client_stage_status').notNull().default('NA'),
     currentStage: text('current_stage').notNull().default('Sourced'),
+    stageEnteredAt: timestamp('stage_entered_at').defaultNow().notNull(),
     comments: text('comments'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
   (table) => [
+    uniqueIndex('applications_candidate_opening_uidx').on(table.candidateId, table.openingId),
     index('applications_owner_idx').on(table.ownerUserId),
     index('applications_opening_idx').on(table.openingId),
     index('applications_stage_idx').on(table.currentStage),
     index('applications_candidate_idx').on(table.candidateId),
+    index('applications_internal_assigned_idx').on(table.assignedToInternal),
   ],
 );
 
@@ -176,9 +181,13 @@ export const interviewRounds = pgTable(
     slotConfirmed: boolean('slot_confirmed').notNull().default(false),
     attendanceStatus: text('attendance_status').notNull().default('Pending'), // 'Pending' | 'Joined' | 'No Show' | 'Rescheduled' | 'Cancelled'
     status: text('status').notNull().default('Scheduled'),
+    decision: text('decision'), // 'Strong Yes' | 'Yes' | 'Hold' | 'No' | 'Strong No'
+    scorecardCompleted: boolean('scorecard_completed').notNull().default(false),
     rating: numeric('rating', { precision: 3, scale: 1 }),
     techSkillsScore: text('tech_skills_score'),
     commScore: text('comm_score'),
+    holdReason: text('hold_reason'),
+    rejectionReason: text('rejection_reason'),
     feedback: text('feedback'),
     nextAction: text('next_action'),
     createdByUserId: integer('created_by_user_id').references(() => users.id),

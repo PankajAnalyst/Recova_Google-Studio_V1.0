@@ -4,10 +4,14 @@ import { api, type InterviewRoundItem } from '../lib/api';
 import {
   CLIENT_ROUND_TYPES,
   INTERVIEW_ATTENDANCE_OPTIONS,
+  INTERVIEW_DECISIONS,
   INTERVIEW_SCORE_OPTIONS,
   MEETING_MODE_OPTIONS,
   ROUND_STATUSES,
+  getInterviewStatusTone,
 } from '../shared/ats';
+
+const SCORECARD_GATED = new Set(['Completed - Selected', 'On Hold', 'Completed - Rejected']);
 
 interface InterviewRoundModalProps {
   open: boolean;
@@ -52,13 +56,17 @@ export function InterviewRoundModal({
   const [slotConfirmed, setSlotConfirmed] = useState(false);
   const [attendanceStatus, setAttendanceStatus] = useState('Pending');
   const [status, setStatus] = useState('Scheduled');
+  const [decision, setDecision] = useState('');
   const [rating, setRating] = useState('');
   const [techSkillsScore, setTechSkillsScore] = useState('');
   const [commScore, setCommScore] = useState('');
+  const [holdReason, setHoldReason] = useState('');
+  const [rejectionReason, setRejectionReason] = useState('');
   const [feedback, setFeedback] = useState('');
   const [nextAction, setNextAction] = useState('');
   const [shareWithClientAfter, setShareWithClientAfter] = useState(false);
   const [moveToFinalSelectAfter, setMoveToFinalSelectAfter] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -75,9 +83,12 @@ export function InterviewRoundModal({
       setSlotConfirmed(Boolean(existingRound.slotConfirmed));
       setAttendanceStatus(existingRound.attendanceStatus || 'Pending');
       setStatus(existingRound.status || 'Scheduled');
+      setDecision(existingRound.decision || '');
       setRating(existingRound.rating !== null && existingRound.rating !== undefined ? String(existingRound.rating) : '');
       setTechSkillsScore(existingRound.techSkillsScore || '');
       setCommScore(existingRound.commScore || '');
+      setHoldReason(existingRound.holdReason || '');
+      setRejectionReason(existingRound.rejectionReason || '');
       setFeedback(existingRound.feedback || '');
       setNextAction(existingRound.nextAction || '');
     } else {
@@ -92,20 +103,43 @@ export function InterviewRoundModal({
       setSlotConfirmed(false);
       setAttendanceStatus('Pending');
       setStatus('Scheduled');
+      setDecision('');
       setRating('');
       setTechSkillsScore('');
       setCommScore('');
+      setHoldReason('');
+      setRejectionReason('');
       setFeedback('');
       setNextAction('');
     }
+    setFormError(null);
     setShareWithClientAfter(false);
     setMoveToFinalSelectAfter(false);
   }, [open, isEdit, existingRound, isInternal, defaultRoundType]);
 
   if (!open) return null;
 
+  const requiresScorecard = SCORECARD_GATED.has(status);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+
+    if (requiresScorecard) {
+      if (!decision) {
+        setFormError('Scorecard gate: select a Hiring Decision before completing this round.');
+        return;
+      }
+      if (!rating || Number.isNaN(Number(rating)) || Number(rating) < 1 || Number(rating) > 5) {
+        setFormError('Scorecard gate: enter an Overall Rating between 1 and 5.');
+        return;
+      }
+      if (feedback.trim().length < 8) {
+        setFormError('Scorecard gate: add structured evaluation feedback (at least 8 characters).');
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       const payload = {
@@ -120,9 +154,12 @@ export function InterviewRoundModal({
         slotConfirmed,
         attendanceStatus,
         status,
+        decision: decision || null,
         rating: rating ? Number(rating) : null,
         techSkillsScore: techSkillsScore || null,
         commScore: commScore || null,
+        holdReason: status === 'On Hold' ? holdReason.trim() || null : null,
+        rejectionReason: status === 'Completed - Rejected' ? rejectionReason.trim() || null : null,
         feedback: feedback.trim() || null,
         nextAction: nextAction.trim() || null,
         shareWithClientAfter: isInternal && status === 'Completed - Selected' && shareWithClientAfter,
@@ -149,7 +186,9 @@ export function InterviewRoundModal({
       onSaved();
       onClose();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to save interview round.', 'error');
+      const msg = err instanceof Error ? err.message : 'Unable to save interview round.';
+      setFormError(msg);
+      onNotify(msg, 'error');
     } finally {
       setSaving(false);
     }
@@ -409,17 +448,87 @@ export function InterviewRoundModal({
             </div>
           </div>
 
-          <div>
-            <label className="block text-[11px] font-medium text-[#475569] mb-1">
-              Interview Feedback &amp; Remarks
-            </label>
-            <textarea
-              rows={3}
-              value={feedback}
-              onChange={(e) => setFeedback(e.target.value)}
-              placeholder="Strengths, gaps, compensation alignment, or panel recommendations..."
-              className="w-full px-2.5 py-1.5 text-xs border border-[#E2E8F0] rounded-md resize-y"
-            />
+          {/* Structured Scorecard Gate */}
+          <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+                Structured Scorecard {requiresScorecard && <span className="text-[#B45309]">· Required for {status}</span>}
+              </div>
+              {decision && (
+                <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${getInterviewStatusTone(decision)}`}>
+                  {decision}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {INTERVIEW_DECISIONS.map((d) => {
+                const active = decision === d;
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setDecision(active ? '' : d)}
+                    className={`px-2.5 py-1 text-[11px] font-medium rounded border transition-colors cursor-pointer ${
+                      active
+                        ? getInterviewStatusTone(d)
+                        : 'bg-white text-[#475569] border-[#E2E8F0] hover:bg-[#F1F5F9]'
+                    }`}
+                  >
+                    {d}
+                  </button>
+                );
+              })}
+            </div>
+
+            {status === 'On Hold' && (
+              <div>
+                <label className="block text-[11px] font-medium text-[#B45309] mb-1">
+                  Hold Reason
+                </label>
+                <input
+                  type="text"
+                  value={holdReason}
+                  onChange={(e) => setHoldReason(e.target.value)}
+                  placeholder="e.g. Budget approval pending, comparing with backup panelist"
+                  className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#FCD34D] rounded-md"
+                />
+              </div>
+            )}
+
+            {status === 'Completed - Rejected' && (
+              <div>
+                <label className="block text-[11px] font-medium text-[#B91C1C] mb-1">
+                  Rejection Reason
+                </label>
+                <input
+                  type="text"
+                  value={rejectionReason}
+                  onChange={(e) => setRejectionReason(e.target.value)}
+                  placeholder="e.g. Lack of hands-on Kubernetes/Azure experience"
+                  className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#FECACA] rounded-md"
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-[11px] font-medium text-[#475569] mb-1">
+                Interview Feedback &amp; Remarks {requiresScorecard && <span className="text-[#B91C1C]">*</span>}
+              </label>
+              <textarea
+                rows={3}
+                value={feedback}
+                onChange={(e) => setFeedback(e.target.value)}
+                placeholder="Strengths, gaps, compensation alignment, or panel recommendations (min 8 chars to complete)..."
+                className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#E2E8F0] rounded-md resize-y"
+              />
+            </div>
+
+            {formError && (
+              <div className="text-xs text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-md px-3 py-2">
+                {formError}
+              </div>
+            )}
           </div>
 
           {isInternal && status === 'Completed - Selected' && (

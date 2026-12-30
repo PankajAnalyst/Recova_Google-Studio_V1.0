@@ -1,5 +1,5 @@
 import { authFetch } from './firebase';
-import type { DuplicateMatch, SkillEntry, UserProfile } from '../shared/ats';
+import type { DuplicateMatch, SkillEntry, SlaResult, UserProfile } from '../shared/ats';
 
 export interface ClientItem {
   id: number;
@@ -81,6 +81,10 @@ export interface ApplicationRow {
   updatedAt: string;
   skills: SkillEntry[];
   roundsCount: number;
+  assignedToInternal?: boolean;
+  stageEnteredAt?: string;
+  candidateSubmissionsCount?: number;
+  sla?: SlaResult;
 }
 
 export interface InterviewRoundItem {
@@ -98,9 +102,13 @@ export interface InterviewRoundItem {
   slotConfirmed?: boolean;
   attendanceStatus?: string;
   status: string;
+  decision?: string | null;
+  scorecardCompleted?: boolean;
   rating?: number | null;
   techSkillsScore?: string | null;
   commScore?: string | null;
+  holdReason?: string | null;
+  rejectionReason?: string | null;
   feedback: string | null;
   nextAction?: string | null;
   createdAt: string;
@@ -234,9 +242,11 @@ async function parseJson<T>(res: Response): Promise<T> {
     const err = new Error(data.error || 'Request failed') as Error & {
       status?: number;
       matches?: DuplicateMatch[];
+      canReuseForNewOpening?: boolean;
     };
     err.status = res.status;
     err.matches = data.matches;
+    err.canReuseForNewOpening = data.canReuseForNewOpening;
     throw err;
   }
   return data as T;
@@ -556,6 +566,32 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }).then((r) => parseJson<{ ok: boolean }>(r)),
+  bulkAssignInternal: (applicationIds: number[], shortlistedBy?: string) =>
+    authFetch('/api/applications/bulk/assign-internal', {
+      method: 'POST',
+      body: JSON.stringify({ applicationIds, shortlistedBy }),
+    }).then((r) =>
+      parseJson<{ succeeded: number; skipped: number; skippedReasons?: string[] }>(r),
+    ),
+  bulkUnassignInternal: (applicationIds: number[]) =>
+    authFetch('/api/applications/bulk/unassign-internal', {
+      method: 'POST',
+      body: JSON.stringify({ applicationIds }),
+    }).then((r) => parseJson<{ succeeded: number; skipped: number }>(r)),
+  bulkShareClient: (applicationIds: number[]) =>
+    authFetch('/api/interviews/bulk/share-client', {
+      method: 'POST',
+      body: JSON.stringify({ applicationIds }),
+    }).then((r) => parseJson<{ succeeded: number; skipped: number }>(r)),
+  bulkUpdateStage: (payload: {
+    applicationIds: number[];
+    clientStageStatus?: string;
+    internalScreening?: string;
+  }) =>
+    authFetch('/api/applications/bulk/stage', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }).then((r) => parseJson<{ succeeded: number; skipped: number }>(r)),
   downloadInternalInterviewsCsv: async () => {
     const res = await authFetch('/api/interviews/internal/export');
     if (!res.ok) throw new Error('Unable to export Internal Interview Tracker');
@@ -582,6 +618,19 @@ export const api = {
     a.remove();
     URL.revokeObjectURL(url);
   },
+
+  // AI Resume Parser
+  parseResume: (payload: { fileName: string; mimeType: string; dataBase64: string }) =>
+    authFetch('/api/resumes/parse', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }).then((r) =>
+      parseJson<{
+        parsed: ParsedResumeData;
+        fileName: string;
+        extractedFieldsCount: number;
+      }>(r),
+    ),
 };
 
 export interface AdminUserItem {
@@ -706,21 +755,30 @@ export interface InterviewTrackerBaseItem {
 }
 
 export interface InternalInterviewItem extends InterviewTrackerBaseItem {
+  tab: 'active' | 'eligible' | 'history';
+  sla: SlaResult;
   internalRounds: InterviewRoundItem[];
 }
 
 export interface ClientInterviewItem extends InterviewTrackerBaseItem {
+  sla: SlaResult;
   clientRounds: InterviewRoundItem[];
+  allRounds: InterviewRoundItem[];
 }
 
 export interface InternalInterviewSummary {
   total: number;
+  activeCount: number;
+  eligibleCount: number;
+  historyCount: number;
   awaitingSlot: number;
   scheduled: number;
   feedbackPending: number;
+  onHold: number;
   passedReadyToShare: number;
   sharedWithClient: number;
   rejectedOrNoShow: number;
+  overdueCount: number;
 }
 
 export interface ClientInterviewSummary {
@@ -729,9 +787,11 @@ export interface ClientInterviewSummary {
   toBeInterviewed: number;
   scheduled: number;
   feedbackPending: number;
+  onHold: number;
   roundSelected: number;
   finalSelected: number;
   rejectedOrDropped: number;
+  overdueCount: number;
 }
 
 export interface EligibleInternalCandidate {
@@ -744,4 +804,29 @@ export interface EligibleInternalCandidate {
   currentStage: string;
   totalExpYears: number | null;
   expectedCtc: number | null;
+}
+
+export interface ParsedResumeData {
+  fullName: string;
+  gender: string;
+  primaryPhone: string;
+  secondaryPhone: string;
+  email: string;
+  dob: string;
+  maxEducation: string;
+  major: string;
+  totalExpYears: number | null;
+  currentTotalCtc: number | null;
+  currentFixedCtc: number | null;
+  currentVariableCtc: number | null;
+  expectedCtc: number | null;
+  officialNoticeDays: number | null;
+  canJoinIn: string;
+  currentLocation: string;
+  hometown: string;
+  workingStatus: string;
+  workingMode: string;
+  dojLastCompany: string;
+  generalRemarks: string;
+  skills: Array<{ skillName: string; yearsExp: number | null }>;
 }

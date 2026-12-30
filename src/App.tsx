@@ -482,6 +482,7 @@ export default function App() {
       {/* Modals & Drawer */}
       <AddCandidateModal
         open={addModalOpen}
+        isAdmin={profile.role === 'admin'}
         clients={clients}
         openings={openings}
         onClose={() => setAddModalOpen(false)}

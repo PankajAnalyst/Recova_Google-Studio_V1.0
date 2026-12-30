@@ -17,10 +17,12 @@ import { assertPerm, getAuthCtx } from './admin-commercial.ts';
 import { requireAuth, type AuthRequest } from '../middleware/auth.ts';
 import {
   CLIENT_ROUND_TYPES,
+  CLIENT_STAGE_OPTIONS,
   INTERVIEW_ATTENDANCE_OPTIONS,
-  INTERVIEW_SCORE_OPTIONS,
+  INTERVIEW_DECISIONS,
   ROUND_STATUSES,
   ROUND_TYPES,
+  computeSlaStatus,
   csvEscape,
   deriveCanonicalStage,
   parseSafeNumber,
@@ -61,9 +63,43 @@ function safeMeetingUrl(raw: string | null | undefined): string | null {
   return null;
 }
 
+const SCORECARD_GATED_STATUSES = new Set([
+  'Completed - Selected',
+  'On Hold',
+  'Completed - Rejected',
+]);
+
+function validateScorecardGate(params: {
+  status: string;
+  decision?: string | null;
+  rating?: number | null;
+  feedback?: string | null;
+}) {
+  if (!SCORECARD_GATED_STATUSES.has(params.status)) return;
+  if (!params.decision) {
+    throw new HttpError(
+      400,
+      'Scorecard gate: select a Decision (Strong Yes, Yes, Hold, No, or Strong No) before completing this interview.',
+    );
+  }
+  if (params.rating === null || params.rating === undefined || !Number.isFinite(params.rating)) {
+    throw new HttpError(
+      400,
+      'Scorecard gate: provide an Overall Rating (1–5) before completing this interview.',
+    );
+  }
+  if (!params.feedback || params.feedback.trim().length < 8) {
+    throw new HttpError(
+      400,
+      'Scorecard gate: add structured feedback notes (at least 8 characters) as evaluation evidence.',
+    );
+  }
+}
+
 async function syncApplicationStage(params: {
   applicationId: number;
   nextScreening?: string;
+  nextAssignedToInternal?: boolean;
   nextShared?: string;
   nextSharedDate?: string | null;
   nextClientStage?: string;
@@ -87,6 +123,10 @@ async function syncApplicationStage(params: {
     .limit(1);
 
   const internalScreening = params.nextScreening ?? appRow.internalScreening;
+  const assignedToInternal =
+    params.nextAssignedToInternal !== undefined
+      ? params.nextAssignedToInternal
+      : appRow.assignedToInternal;
   const sharedWithClient = params.nextShared ?? appRow.sharedWithClient;
   const sharedWithClientDate =
     params.nextSharedDate !== undefined
@@ -105,14 +145,22 @@ async function syncApplicationStage(params: {
     hasEmployee: Boolean(empRow),
   });
 
+  const stageChanged =
+    currentStage !== appRow.currentStage ||
+    internalScreening !== appRow.internalScreening ||
+    clientStageStatus !== appRow.clientStageStatus ||
+    sharedWithClient !== appRow.sharedWithClient;
+
   const [updated] = await db
     .update(applications)
     .set({
       internalScreening,
+      assignedToInternal,
       sharedWithClient,
       sharedWithClientDate,
       clientStageStatus,
       currentStage,
+      ...(stageChanged ? { stageEnteredAt: new Date() } : {}),
       updatedAt: new Date(),
     })
     .where(eq(applications.id, params.applicationId))
@@ -135,9 +183,12 @@ const scheduleRoundSchema = z.object({
   slotConfirmed: z.boolean().optional(),
   attendanceStatus: z.enum(INTERVIEW_ATTENDANCE_OPTIONS).optional(),
   status: z.enum(ROUND_STATUSES).optional(),
+  decision: z.enum(INTERVIEW_DECISIONS).optional().nullable(),
   rating: z.union([z.number(), z.string()]).optional().nullable(),
   techSkillsScore: z.string().trim().max(40).optional().nullable(),
   commScore: z.string().trim().max(40).optional().nullable(),
+  holdReason: z.string().trim().max(400).optional().nullable(),
+  rejectionReason: z.string().trim().max(400).optional().nullable(),
   feedback: z.string().trim().max(1500).optional().nullable(),
   nextAction: z.string().trim().max(120).optional().nullable(),
   shareWithClientAfter: z.boolean().optional(),
@@ -149,8 +200,10 @@ const updateRoundSchema = scheduleRoundSchema.omit({ applicationId: true }).part
 const handoffSchema = z.object({
   action: z.enum([
     'move_to_internal',
+    'unassign_internal',
     'share_with_client',
     'shortlist_client',
+    'client_stage_update',
     'mark_final_select',
     'mark_rejected',
   ]),
@@ -159,9 +212,21 @@ const handoffSchema = z.object({
   scheduledAt: z.string().trim().max(80).optional().nullable(),
   interviewerName: z.string().trim().max(120).optional().nullable(),
   roundType: z.enum(CLIENT_ROUND_TYPES).optional(),
+  clientStageStatus: z.enum(CLIENT_STAGE_OPTIONS).optional(),
   meetingMode: z.string().trim().max(40).optional().nullable(),
   meetingLink: z.string().trim().max(500).optional().nullable(),
   reason: z.string().trim().max(600).optional().nullable(),
+});
+
+const bulkIdsSchema = z.object({
+  applicationIds: z.array(z.number().int().positive()).min(1, 'Select at least one candidate.').max(100),
+  shortlistedBy: z.string().trim().max(120).optional().nullable(),
+});
+
+const bulkStageSchema = z.object({
+  applicationIds: z.array(z.number().int().positive()).min(1, 'Select at least one candidate.').max(100),
+  clientStageStatus: z.enum(CLIENT_STAGE_OPTIONS).optional(),
+  internalScreening: z.string().trim().max(60).optional(),
 });
 
 function formatRound(r: typeof interviewRounds.$inferSelect) {
@@ -180,9 +245,13 @@ function formatRound(r: typeof interviewRounds.$inferSelect) {
     slotConfirmed: r.slotConfirmed,
     attendanceStatus: r.attendanceStatus,
     status: r.status,
+    decision: r.decision,
+    scorecardCompleted: r.scorecardCompleted,
     rating: toNumOrNull(r.rating),
     techSkillsScore: r.techSkillsScore,
     commScore: r.commScore,
+    holdReason: r.holdReason,
+    rejectionReason: r.rejectionReason,
     feedback: r.feedback,
     nextAction: r.nextAction,
     createdAt: r.createdAt,
@@ -215,10 +284,12 @@ async function fetchTrackerBaseRows(scope: 'own' | 'all', userId: number) {
       ownerName: users.fullName,
       sourcedDate: applications.sourcedDate,
       internalScreening: applications.internalScreening,
+      assignedToInternal: applications.assignedToInternal,
       sharedWithClient: applications.sharedWithClient,
       sharedWithClientDate: applications.sharedWithClientDate,
       clientStageStatus: applications.clientStageStatus,
       currentStage: applications.currentStage,
+      stageEnteredAt: applications.stageEnteredAt,
       comments: applications.comments,
       updatedAt: applications.updatedAt,
       offerId: offers.id,
@@ -235,7 +306,9 @@ async function fetchTrackerBaseRows(scope: 'own' | 'all', userId: number) {
     .where(scope === 'own' ? eq(applications.ownerUserId, userId) : undefined)
     .orderBy(desc(applications.updatedAt));
 
-  if (rows.length === 0) return { rows: [], roundsByApp: new Map<number, ReturnType<typeof formatRound>[]>() };
+  if (rows.length === 0) {
+    return { rows: [], roundsByApp: new Map<number, ReturnType<typeof formatRound>[]>() };
+  }
 
   const appIds = rows.map((r) => r.applicationId);
   const allRounds = await db
@@ -259,12 +332,12 @@ function buildInternalItems(
   rows: Awaited<ReturnType<typeof fetchTrackerBaseRows>>['rows'],
   roundsByApp: Map<number, ReturnType<typeof formatRound>[]>,
 ) {
-  const internalStatuses = new Set(['Pending', 'Scheduled', 'Screen Select', 'Screen Reject', 'Backout']);
+  const internalStatuses = new Set(['Pending', 'Scheduled', 'On Hold', 'Screen Select', 'Screen Reject', 'Backout']);
   return rows
     .filter((row) => {
       const rounds = roundsByApp.get(row.applicationId) || [];
       const hasInternalRound = rounds.some((r) => r.roundType === 'Internal');
-      return hasInternalRound || internalStatuses.has(row.internalScreening);
+      return row.assignedToInternal || hasInternalRound || internalStatuses.has(row.internalScreening);
     })
     .map((row) => {
       const rounds = (roundsByApp.get(row.applicationId) || []).filter(
@@ -273,19 +346,51 @@ function buildInternalItems(
       const latestRound = rounds[0] ?? null;
 
       let bucket: string;
+      let tab: 'active' | 'eligible' | 'history';
+
       if (row.sharedWithClient === 'Yes') {
         bucket = 'Shared with Client';
-      } else if (row.internalScreening === 'Screen Reject' || row.internalScreening === 'Backout' || latestRound?.status === 'Completed - Rejected' || latestRound?.status === 'No Show') {
+        tab = 'history';
+      } else if (
+        row.internalScreening === 'Screen Reject' ||
+        row.internalScreening === 'Backout' ||
+        latestRound?.status === 'Completed - Rejected' ||
+        latestRound?.status === 'No Show'
+      ) {
         bucket = 'Rejected / No Show';
-      } else if (row.internalScreening === 'Screen Select' || latestRound?.status === 'Completed - Selected') {
-        bucket = 'Passed';
+        tab = 'history';
+      } else if (
+        row.internalScreening === 'Screen Select' ||
+        latestRound?.status === 'Completed - Selected'
+      ) {
+        bucket = 'Eligible for Client';
+        tab = 'eligible';
+      } else if (row.internalScreening === 'On Hold' || latestRound?.status === 'On Hold') {
+        bucket = 'On Hold';
+        tab = 'active';
       } else if (latestRound?.status === 'Feedback Pending') {
         bucket = 'Feedback Pending';
-      } else if (row.internalScreening === 'Scheduled' || latestRound?.status === 'Scheduled' || latestRound?.status === 'Rescheduled') {
+        tab = 'active';
+      } else if (
+        row.internalScreening === 'Scheduled' ||
+        latestRound?.status === 'Scheduled' ||
+        latestRound?.status === 'Rescheduled'
+      ) {
         bucket = 'Scheduled';
+        tab = 'active';
       } else {
         bucket = 'Awaiting Slot';
+        tab = 'active';
       }
+
+      const sla = computeSlaStatus({
+        currentStage: row.currentStage,
+        internalScreening: row.internalScreening,
+        clientStageStatus: row.clientStageStatus,
+        sharedWithClient: row.sharedWithClient,
+        stageEnteredAt: row.stageEnteredAt,
+        sourcedDate: row.sourcedDate,
+      });
 
       return {
         ...row,
@@ -294,6 +399,8 @@ function buildInternalItems(
         expectedCtc: toNumOrNull(row.expectedCtc),
         commSkillsRating: toNumOrNull(row.commSkillsRating),
         bucket,
+        tab,
+        sla,
         latestRound,
         roundsCount: rounds.length,
         internalRounds: rounds,
@@ -310,6 +417,7 @@ function buildClientItems(
     'To be Interviewed',
     'Interview Scheduled',
     'Interviewed - Feedback Pending',
+    'On Hold',
     'L1 Select',
     'L1 Reject',
     'L2 Select',
@@ -330,10 +438,11 @@ function buildClientItems(
       );
     })
     .map((row) => {
-      const rounds = (roundsByApp.get(row.applicationId) || [])
-        .filter((r) => r.roundType !== 'Internal')
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      const latestRound = rounds[0] ?? null;
+      const allRounds = [...(roundsByApp.get(row.applicationId) || [])].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      );
+      const clientRounds = allRounds.filter((r) => r.roundType !== 'Internal');
+      const latestRound = clientRounds[0] ?? null;
 
       let bucket: string;
       if (row.clientStageStatus === 'Final Select' || row.offerId || row.employeeId) {
@@ -343,6 +452,8 @@ function buildClientItems(
         latestRound?.status === 'Completed - Rejected'
       ) {
         bucket = 'Rejected / Dropped';
+      } else if (row.clientStageStatus === 'On Hold' || latestRound?.status === 'On Hold') {
+        bucket = 'On Hold';
       } else if (['L1 Select', 'L2 Select', 'L3 / Manager Select'].includes(row.clientStageStatus)) {
         bucket = 'Round Selected';
       } else if (
@@ -362,6 +473,15 @@ function buildClientItems(
         bucket = 'Shortlisting Pending';
       }
 
+      const sla = computeSlaStatus({
+        currentStage: row.currentStage,
+        internalScreening: row.internalScreening,
+        clientStageStatus: row.clientStageStatus,
+        sharedWithClient: row.sharedWithClient,
+        stageEnteredAt: row.stageEnteredAt,
+        sourcedDate: row.sourcedDate,
+      });
+
       return {
         ...row,
         totalExpYears: toNumOrNull(row.totalExpYears),
@@ -369,15 +489,17 @@ function buildClientItems(
         expectedCtc: toNumOrNull(row.expectedCtc),
         commSkillsRating: toNumOrNull(row.commSkillsRating),
         bucket,
+        sla,
         latestRound,
-        roundsCount: rounds.length,
-        clientRounds: rounds,
+        roundsCount: clientRounds.length,
+        clientRounds,
+        allRounds,
       };
     });
 }
 
 export function registerInterviewRoutes(app: Express) {
-  // 1. Internal Interview Tracker list + KPI counts
+  // 1. Internal Interview Tracker (3-tab: active | eligible | history + SLA + Scorecard)
   app.get('/api/interviews/internal', requireAuth, async (req: AuthRequest, res: Response) => {
     try {
       const { user, permissions } = await getAuthCtx(req);
@@ -389,21 +511,30 @@ export function registerInterviewRoutes(app: Express) {
 
       const summary = {
         total: allItems.length,
+        activeCount: allItems.filter((i) => i.tab === 'active').length,
+        eligibleCount: allItems.filter((i) => i.tab === 'eligible').length,
+        historyCount: allItems.filter((i) => i.tab === 'history').length,
         awaitingSlot: allItems.filter((i) => i.bucket === 'Awaiting Slot').length,
         scheduled: allItems.filter((i) => i.bucket === 'Scheduled').length,
         feedbackPending: allItems.filter((i) => i.bucket === 'Feedback Pending').length,
-        passedReadyToShare: allItems.filter((i) => i.bucket === 'Passed').length,
+        onHold: allItems.filter((i) => i.bucket === 'On Hold').length,
+        passedReadyToShare: allItems.filter((i) => i.tab === 'eligible').length,
         sharedWithClient: allItems.filter((i) => i.bucket === 'Shared with Client').length,
         rejectedOrNoShow: allItems.filter((i) => i.bucket === 'Rejected / No Show').length,
+        overdueCount: allItems.filter((i) => i.tab !== 'history' && i.sla.level === 'overdue').length,
       };
 
+      const tabFilter = String(req.query.tab || 'all').trim();
       const search = String(req.query.search || '').trim().toLowerCase();
       const bucketFilter = String(req.query.bucket || 'All').trim();
       const clientId = String(req.query.clientId || 'All').trim();
+      const openingId = String(req.query.openingId || 'All').trim();
 
       const filtered = allItems.filter((item) => {
+        if (tabFilter !== 'all' && item.tab !== tabFilter) return false;
         if (bucketFilter !== 'All' && item.bucket !== bucketFilter) return false;
         if (clientId !== 'All' && String(item.clientId) !== clientId) return false;
+        if (openingId !== 'All' && String(item.openingId) !== openingId) return false;
         if (search) {
           const hay = [
             item.candidateName,
@@ -414,6 +545,7 @@ export function registerInterviewRoutes(app: Express) {
             item.ownerName,
             item.latestRound?.interviewerName,
             item.latestRound?.shortlistedBy,
+            item.latestRound?.decision,
           ]
             .filter(Boolean)
             .join(' ')
@@ -429,7 +561,7 @@ export function registerInterviewRoutes(app: Express) {
     }
   });
 
-  // 2. Eligible candidates not yet in Internal Tracker (for "Pull Candidate to Internal")
+  // 2. Eligible candidates not yet in Internal Tracker
   app.get('/api/interviews/eligible-internal', requireAuth, async (req: AuthRequest, res: Response) => {
     try {
       const { user, permissions } = await getAuthCtx(req);
@@ -459,7 +591,7 @@ export function registerInterviewRoutes(app: Express) {
     }
   });
 
-  // 3. Client Interview Tracker list + KPI counts
+  // 3. Client Interview Tracker (includes full multi-round history + SLA)
   app.get('/api/interviews/client', requireAuth, async (req: AuthRequest, res: Response) => {
     try {
       const { user, permissions } = await getAuthCtx(req);
@@ -475,9 +607,13 @@ export function registerInterviewRoutes(app: Express) {
         toBeInterviewed: allItems.filter((i) => i.bucket === 'To be Interviewed').length,
         scheduled: allItems.filter((i) => i.bucket === 'Scheduled').length,
         feedbackPending: allItems.filter((i) => i.bucket === 'Feedback Pending').length,
+        onHold: allItems.filter((i) => i.bucket === 'On Hold').length,
         roundSelected: allItems.filter((i) => i.bucket === 'Round Selected').length,
         finalSelected: allItems.filter((i) => i.bucket === 'Final Selected').length,
         rejectedOrDropped: allItems.filter((i) => i.bucket === 'Rejected / Dropped').length,
+        overdueCount: allItems.filter(
+          (i) => !['Final Selected', 'Rejected / Dropped'].includes(i.bucket) && i.sla.level === 'overdue',
+        ).length,
       };
 
       const search = String(req.query.search || '').trim().toLowerCase();
@@ -514,7 +650,193 @@ export function registerInterviewRoutes(app: Express) {
     }
   });
 
-  // 4. Schedule or log a round (Internal or Client)
+  // 4. Bulk Assign to Internal Interviews from Master Database
+  app.post('/api/applications/bulk/assign-internal', requireAuth, async (req: AuthRequest, res: Response) => {
+    try {
+      const { user, permissions } = await getAuthCtx(req);
+      assertPerm(permissions, 'internal_interviews', 'edit');
+      const body = bulkIdsSchema.parse(req.body);
+      const scope = permissions.internal_interviews.dataScope;
+
+      const rows = await db
+        .select()
+        .from(applications)
+        .where(inArray(applications.id, body.applicationIds));
+
+      let succeeded = 0;
+      let skipped = 0;
+      const skippedReasons: string[] = [];
+
+      for (const row of rows) {
+        if (scope === 'own' && row.ownerUserId !== user.id) {
+          skipped += 1;
+          skippedReasons.push(`#${row.id}: owned by another recruiter`);
+          continue;
+        }
+        if (row.sharedWithClient === 'Yes' || row.currentStage === 'Joined') {
+          skipped += 1;
+          skippedReasons.push(`#${row.id}: already progressed past internal stage`);
+          continue;
+        }
+        const nextScreening = row.internalScreening === 'NA' ? 'Pending' : row.internalScreening;
+        await syncApplicationStage({
+          applicationId: row.id,
+          nextAssignedToInternal: true,
+          nextScreening,
+        });
+        await logActivity({
+          entityType: 'application',
+          entityId: row.id,
+          action: 'assigned_internal',
+          actorUserId: user.id,
+          summary: `Assigned to Internal Interviews${body.shortlistedBy ? ` by ${body.shortlistedBy}` : ''}`,
+        });
+        succeeded += 1;
+      }
+
+      res.json({ succeeded, skipped, skippedReasons });
+    } catch (error) {
+      handleErr(res, error, 'Unable to bulk assign candidates.');
+    }
+  });
+
+  // 5. Bulk Unassign from Internal Interviews back to Master Database
+  app.post('/api/applications/bulk/unassign-internal', requireAuth, async (req: AuthRequest, res: Response) => {
+    try {
+      const { user, permissions } = await getAuthCtx(req);
+      assertPerm(permissions, 'internal_interviews', 'edit');
+      const body = bulkIdsSchema.parse(req.body);
+      const scope = permissions.internal_interviews.dataScope;
+
+      const rows = await db
+        .select()
+        .from(applications)
+        .where(inArray(applications.id, body.applicationIds));
+
+      let succeeded = 0;
+      let skipped = 0;
+
+      for (const row of rows) {
+        if (scope === 'own' && row.ownerUserId !== user.id) {
+          skipped += 1;
+          continue;
+        }
+        if (row.sharedWithClient === 'Yes' || row.currentStage === 'Joined') {
+          skipped += 1;
+          continue;
+        }
+        await syncApplicationStage({
+          applicationId: row.id,
+          nextAssignedToInternal: false,
+          nextScreening: 'NA',
+        });
+        await logActivity({
+          entityType: 'application',
+          entityId: row.id,
+          action: 'unassigned_internal',
+          actorUserId: user.id,
+          summary: 'Unassigned from Internal Interviews back to Master Database',
+        });
+        succeeded += 1;
+      }
+
+      res.json({ succeeded, skipped });
+    } catch (error) {
+      handleErr(res, error, 'Unable to bulk unassign candidates.');
+    }
+  });
+
+  // 6. Bulk Share Eligible Internal Candidates with Client
+  app.post('/api/interviews/bulk/share-client', requireAuth, async (req: AuthRequest, res: Response) => {
+    try {
+      const { user, permissions } = await getAuthCtx(req);
+      assertPerm(permissions, 'internal_interviews', 'edit');
+      const body = bulkIdsSchema.parse(req.body);
+      const scope = permissions.internal_interviews.dataScope;
+
+      const rows = await db
+        .select()
+        .from(applications)
+        .where(inArray(applications.id, body.applicationIds));
+
+      let succeeded = 0;
+      let skipped = 0;
+      for (const row of rows) {
+        if (scope === 'own' && row.ownerUserId !== user.id) {
+          skipped += 1;
+          continue;
+        }
+        if (row.sharedWithClient === 'Yes' || row.internalScreening !== 'Screen Select') {
+          skipped += 1;
+          continue;
+        }
+        await syncApplicationStage({
+          applicationId: row.id,
+          nextAssignedToInternal: true,
+          nextShared: 'Yes',
+          nextSharedDate: todayIso(),
+          nextClientStage: row.clientStageStatus === 'NA' ? 'Shortlisting Pending' : row.clientStageStatus,
+        });
+        await logActivity({
+          entityType: 'application',
+          entityId: row.id,
+          action: 'shared_with_client',
+          actorUserId: user.id,
+          summary: 'Bulk shared passed candidate with client (Client Interview Tracker)',
+        });
+        succeeded += 1;
+      }
+
+      res.json({ succeeded, skipped });
+    } catch (error) {
+      handleErr(res, error, 'Unable to bulk share with client.');
+    }
+  });
+
+  // 7. Bulk Update Stage (Master DB / Client Tracker)
+  app.post('/api/applications/bulk/stage', requireAuth, async (req: AuthRequest, res: Response) => {
+    try {
+      const { user, permissions } = await getAuthCtx(req);
+      const body = bulkStageSchema.parse(req.body);
+      const mod = body.clientStageStatus ? 'client_interviews' : 'candidates';
+      assertPerm(permissions, mod, 'edit');
+      const scope = permissions[mod].dataScope;
+
+      const rows = await db
+        .select()
+        .from(applications)
+        .where(inArray(applications.id, body.applicationIds));
+
+      let succeeded = 0;
+      let skipped = 0;
+      for (const row of rows) {
+        if (scope === 'own' && row.ownerUserId !== user.id) {
+          skipped += 1;
+          continue;
+        }
+        await syncApplicationStage({
+          applicationId: row.id,
+          ...(body.internalScreening ? { nextScreening: body.internalScreening } : {}),
+          ...(body.clientStageStatus
+            ? { nextShared: 'Yes', nextClientStage: body.clientStageStatus }
+            : {}),
+        });
+        await logActivity({
+          entityType: 'application',
+          entityId: row.id,
+          action: 'bulk_stage_updated',
+          actorUserId: user.id,
+          summary: `Bulk updated stage → ${body.clientStageStatus || body.internalScreening}`,
+        });
+        succeeded += 1;
+      }
+      res.json({ succeeded, skipped });
+    } catch (error) {
+      handleErr(res, error, 'Unable to bulk update stages.');
+    }
+  });
+
+  // 8. Schedule or log a round (enforces Scorecard Gate for Pass / Hold / Reject)
   app.post('/api/interviews/schedule', requireAuth, async (req: AuthRequest, res: Response) => {
     try {
       const { user, permissions } = await getAuthCtx(req);
@@ -533,6 +855,17 @@ export function registerInterviewRoutes(app: Express) {
         throw new HttpError(403, 'You can only schedule interviews for your own candidates.');
       }
 
+      const status = body.status ?? 'Scheduled';
+      const ratingNum = parseSafeNumber(body.rating as string | number | null | undefined);
+
+      // Scorecard gate
+      validateScorecardGate({
+        status,
+        decision: body.decision,
+        rating: ratingNum,
+        feedback: body.feedback,
+      });
+
       const existingCountRes = await db
         .select({ cnt: sql<number>`count(*)::int` })
         .from(interviewRounds)
@@ -545,8 +878,7 @@ export function registerInterviewRoutes(app: Express) {
           ),
         );
       const nextRoundNum = body.roundNumber ?? (existingCountRes[0]?.cnt ?? 0) + 1;
-      const status = body.status ?? 'Scheduled';
-      const ratingNum = parseSafeNumber(body.rating as string | number | null | undefined);
+      const scorecardCompleted = SCORECARD_GATED_STATUSES.has(status);
 
       const [round] = await db
         .insert(interviewRounds)
@@ -564,9 +896,13 @@ export function registerInterviewRoutes(app: Express) {
           slotConfirmed: Boolean(body.slotConfirmed),
           attendanceStatus: body.attendanceStatus || 'Pending',
           status,
+          decision: body.decision || null,
+          scorecardCompleted,
           rating: ratingNum !== null ? String(Math.min(5, Math.max(0, ratingNum))) : null,
           techSkillsScore: body.techSkillsScore || null,
           commScore: body.commScore || null,
+          holdReason: body.holdReason || null,
+          rejectionReason: body.rejectionReason || null,
           feedback: body.feedback || null,
           nextAction: body.nextAction || null,
           createdByUserId: user.id,
@@ -580,6 +916,8 @@ export function registerInterviewRoutes(app: Express) {
       if (isInternal) {
         if (status === 'Scheduled' || status === 'Rescheduled' || status === 'Feedback Pending') {
           nextScreening = 'Scheduled';
+        } else if (status === 'On Hold') {
+          nextScreening = 'On Hold';
         } else if (status === 'Completed - Selected') {
           nextScreening = 'Screen Select';
         } else if (status === 'Completed - Rejected') {
@@ -599,6 +937,8 @@ export function registerInterviewRoutes(app: Express) {
           nextClientStage = 'Interview Scheduled';
         } else if (status === 'Feedback Pending') {
           nextClientStage = 'Interviewed - Feedback Pending';
+        } else if (status === 'On Hold') {
+          nextClientStage = 'On Hold';
         } else if (status === 'Completed - Rejected') {
           nextClientStage = body.roundType === 'L1' ? 'L1 Reject' : 'L2 Reject';
         } else if (status === 'Completed - Selected') {
@@ -612,6 +952,7 @@ export function registerInterviewRoutes(app: Express) {
       await syncApplicationStage({
         applicationId: body.applicationId,
         nextScreening,
+        nextAssignedToInternal: isInternal ? true : appRow.assignedToInternal,
         nextShared,
         nextClientStage,
       });
@@ -621,7 +962,7 @@ export function registerInterviewRoutes(app: Express) {
         entityId: body.applicationId,
         action: isInternal ? 'internal_interview_scheduled' : 'client_interview_scheduled',
         actorUserId: user.id,
-        summary: `Scheduled ${body.roundType} interview (${status})${body.scheduledAt ? ` for ${body.scheduledAt}` : ''}`,
+        summary: `Logged ${body.roundType} round (${status}${body.decision ? ` · ${body.decision}` : ''})`,
       });
 
       res.status(201).json({ round: formatRound(round) });
@@ -630,7 +971,7 @@ export function registerInterviewRoutes(app: Express) {
     }
   });
 
-  // 5. Update an existing interview round (status, feedback, rating, slot, link, etc.)
+  // 9. Update existing round (enforces Scorecard Gate)
   app.patch('/api/interviews/:roundId', requireAuth, async (req: AuthRequest, res: Response) => {
     try {
       const { user, permissions } = await getAuthCtx(req);
@@ -657,10 +998,24 @@ export function registerInterviewRoutes(app: Express) {
         throw new HttpError(403, 'You can only update interviews for your own candidates.');
       }
 
+      const nextStatus = body.status ?? existing.status;
+      const nextDecision = body.decision !== undefined ? body.decision : existing.decision;
       const ratingNum =
         body.rating !== undefined
           ? parseSafeNumber(body.rating as string | number | null | undefined)
-          : undefined;
+          : toNumOrNull(existing.rating);
+      const nextFeedback = body.feedback !== undefined ? body.feedback : existing.feedback;
+
+      validateScorecardGate({
+        status: nextStatus,
+        decision: nextDecision,
+        rating: ratingNum,
+        feedback: nextFeedback,
+      });
+
+      const scorecardCompleted = SCORECARD_GATED_STATUSES.has(nextStatus)
+        ? true
+        : existing.scorecardCompleted;
 
       const [updated] = await db
         .update(interviewRounds)
@@ -679,17 +1034,17 @@ export function registerInterviewRoutes(app: Express) {
             body.meetingLink !== undefined ? safeMeetingUrl(body.meetingLink) : existing.meetingLink,
           slotConfirmed: body.slotConfirmed !== undefined ? body.slotConfirmed : existing.slotConfirmed,
           attendanceStatus: body.attendanceStatus ?? existing.attendanceStatus,
-          status: body.status ?? existing.status,
-          rating:
-            ratingNum !== undefined
-              ? ratingNum !== null
-                ? String(Math.min(5, Math.max(0, ratingNum)))
-                : null
-              : existing.rating,
+          status: nextStatus,
+          decision: nextDecision || null,
+          scorecardCompleted,
+          rating: ratingNum !== null ? String(Math.min(5, Math.max(0, ratingNum))) : null,
           techSkillsScore:
             body.techSkillsScore !== undefined ? body.techSkillsScore || null : existing.techSkillsScore,
           commScore: body.commScore !== undefined ? body.commScore || null : existing.commScore,
-          feedback: body.feedback !== undefined ? body.feedback || null : existing.feedback,
+          holdReason: body.holdReason !== undefined ? body.holdReason || null : existing.holdReason,
+          rejectionReason:
+            body.rejectionReason !== undefined ? body.rejectionReason || null : existing.rejectionReason,
+          feedback: nextFeedback || null,
           nextAction: body.nextAction !== undefined ? body.nextAction || null : existing.nextAction,
           updatedAt: new Date(),
         })
@@ -699,15 +1054,15 @@ export function registerInterviewRoutes(app: Express) {
       let nextScreening = appRow.internalScreening;
       let nextShared = appRow.sharedWithClient;
       let nextClientStage = appRow.clientStageStatus;
-      const st = updated.status;
 
       if (isInternal) {
-        if (st === 'Completed - Selected') nextScreening = 'Screen Select';
-        else if (st === 'Completed - Rejected') nextScreening = 'Screen Reject';
-        else if (st === 'Scheduled' || st === 'Rescheduled' || st === 'Feedback Pending') {
+        if (nextStatus === 'Completed - Selected') nextScreening = 'Screen Select';
+        else if (nextStatus === 'On Hold') nextScreening = 'On Hold';
+        else if (nextStatus === 'Completed - Rejected') nextScreening = 'Screen Reject';
+        else if (nextStatus === 'Scheduled' || nextStatus === 'Rescheduled' || nextStatus === 'Feedback Pending') {
           nextScreening = 'Scheduled';
         }
-        if (body.shareWithClientAfter && st === 'Completed - Selected') {
+        if (body.shareWithClientAfter && nextStatus === 'Completed - Selected') {
           nextShared = 'Yes';
           if (nextClientStage === 'NA') nextClientStage = 'Shortlisting Pending';
         }
@@ -715,13 +1070,15 @@ export function registerInterviewRoutes(app: Express) {
         nextShared = 'Yes';
         if (body.moveToFinalSelectAfter) {
           nextClientStage = 'Final Select';
-        } else if (st === 'Scheduled' || st === 'Rescheduled') {
+        } else if (nextStatus === 'Scheduled' || nextStatus === 'Rescheduled') {
           nextClientStage = 'Interview Scheduled';
-        } else if (st === 'Feedback Pending') {
+        } else if (nextStatus === 'Feedback Pending') {
           nextClientStage = 'Interviewed - Feedback Pending';
-        } else if (st === 'Completed - Rejected') {
+        } else if (nextStatus === 'On Hold') {
+          nextClientStage = 'On Hold';
+        } else if (nextStatus === 'Completed - Rejected') {
           nextClientStage = updated.roundType === 'L1' ? 'L1 Reject' : 'L2 Reject';
-        } else if (st === 'Completed - Selected') {
+        } else if (nextStatus === 'Completed - Selected') {
           if (updated.roundType === 'L1') nextClientStage = 'L1 Select';
           else if (updated.roundType === 'L2') nextClientStage = 'L2 Select';
           else if (updated.roundType === 'HR') nextClientStage = 'Final Select';
@@ -741,7 +1098,7 @@ export function registerInterviewRoutes(app: Express) {
         entityId: existing.applicationId,
         action: 'interview_updated',
         actorUserId: user.id,
-        summary: `Updated ${updated.roundType} interview → ${updated.status}${body.shareWithClientAfter ? ' & shared with client' : ''}`,
+        summary: `Updated ${updated.roundType} → ${updated.status}${updated.decision ? ` (${updated.decision})` : ''}${body.shareWithClientAfter ? ' & shared with client' : ''}`,
       });
 
       res.json({ round: formatRound(updated) });
@@ -750,7 +1107,7 @@ export function registerInterviewRoutes(app: Express) {
     }
   });
 
-  // 6. One-click lifecycle handoffs between Master DB → Internal Tracker → Client Tracker → Offers
+  // 10. Single-row handoffs & inline status transitions
   app.post(
     '/api/interviews/applications/:applicationId/handoff',
     requireAuth,
@@ -761,7 +1118,9 @@ export function registerInterviewRoutes(app: Express) {
         const body = handoffSchema.parse(req.body);
 
         const mod =
-          body.action === 'move_to_internal' || body.action === 'share_with_client'
+          body.action === 'move_to_internal' ||
+          body.action === 'unassign_internal' ||
+          body.action === 'share_with_client'
             ? 'internal_interviews'
             : 'client_interviews';
         assertPerm(permissions, mod, 'edit');
@@ -780,9 +1139,10 @@ export function registerInterviewRoutes(app: Express) {
           const hasSlot = Boolean(body.scheduledAt);
           await syncApplicationStage({
             applicationId,
-            nextScreening: hasSlot ? 'Scheduled' : 'Pending',
+            nextAssignedToInternal: true,
+            nextScreening: hasSlot ? 'Scheduled' : appRow.internalScreening === 'NA' ? 'Pending' : appRow.internalScreening,
           });
-          if (hasSlot || body.interviewerName || body.shortlistedBy) {
+          if (hasSlot || body.interviewerName) {
             await db.insert(interviewRounds).values({
               applicationId,
               roundType: 'Internal',
@@ -800,13 +1160,33 @@ export function registerInterviewRoutes(app: Express) {
           await logActivity({
             entityType: 'application',
             entityId: applicationId,
-            action: 'moved_to_internal_tracker',
+            action: 'assigned_internal',
             actorUserId: user.id,
-            summary: `Moved candidate to Internal Interview Tracker${body.shortlistedBy ? ` (shortlisted by ${body.shortlistedBy})` : ''}`,
+            summary: `Assigned candidate to Internal Interview Tracker${body.shortlistedBy ? ` (${body.shortlistedBy})` : ''}`,
+          });
+        } else if (body.action === 'unassign_internal') {
+          if (appRow.sharedWithClient === 'Yes' || appRow.currentStage === 'Joined') {
+            throw new HttpError(
+              400,
+              'Cannot unassign from Internal Interviews after candidate is shared with client or joined.',
+            );
+          }
+          await syncApplicationStage({
+            applicationId,
+            nextAssignedToInternal: false,
+            nextScreening: 'NA',
+          });
+          await logActivity({
+            entityType: 'application',
+            entityId: applicationId,
+            action: 'unassigned_internal',
+            actorUserId: user.id,
+            summary: 'Unassigned from Internal Interviews back to Master Database',
           });
         } else if (body.action === 'share_with_client') {
           await syncApplicationStage({
             applicationId,
+            nextAssignedToInternal: true,
             nextScreening:
               appRow.internalScreening === 'NA' || appRow.internalScreening === 'Pending'
                 ? 'Screen Select'
@@ -821,7 +1201,7 @@ export function registerInterviewRoutes(app: Express) {
             entityId: applicationId,
             action: 'shared_with_client',
             actorUserId: user.id,
-            summary: 'Passed Internal Interview — shared with client (Client Interview Tracker)',
+            summary: 'Shared eligible candidate with client (Client Interview Tracker)',
           });
         } else if (body.action === 'shortlist_client') {
           const hasSlot = Boolean(body.scheduledAt);
@@ -853,6 +1233,19 @@ export function registerInterviewRoutes(app: Express) {
             summary: hasSlot
               ? `Client shortlisted & scheduled ${body.roundType || 'L1'} interview`
               : 'Client shortlisted — awaiting interview slot timing',
+          });
+        } else if (body.action === 'client_stage_update' && body.clientStageStatus) {
+          await syncApplicationStage({
+            applicationId,
+            nextShared: 'Yes',
+            nextClientStage: body.clientStageStatus,
+          });
+          await logActivity({
+            entityType: 'application',
+            entityId: applicationId,
+            action: 'client_stage_updated',
+            actorUserId: user.id,
+            summary: `Updated client stage → ${body.clientStageStatus}`,
           });
         } else if (body.action === 'mark_final_select') {
           await syncApplicationStage({
@@ -890,7 +1283,7 @@ export function registerInterviewRoutes(app: Express) {
     },
   );
 
-  // 7. CSV Export: Internal Interview Tracker
+  // 11. CSV Exports
   app.get('/api/interviews/internal/export', requireAuth, async (req: AuthRequest, res: Response) => {
     try {
       const { user, permissions } = await getAuthCtx(req);
@@ -910,21 +1303,17 @@ export function registerInterviewRoutes(app: Express) {
         'Recruiter',
         'Total Exp (Yrs)',
         'ECTC (LPA)',
-        'Notice Days',
-        'Tracker Status',
-        'Internal Screening',
-        'Shortlisted By',
-        'Interviewer / Panel',
-        'Slot Date & Time',
-        'Mode',
-        'Meeting Link',
-        'Attendance',
+        'Tab',
+        'Status',
+        'SLA Aging',
+        'Decision',
         'Rating (/5)',
         'Tech Score',
         'Comm Score',
+        'Interviewer',
+        'Slot',
         'Feedback',
         'Shared With Client',
-        'Shared Date',
       ];
       const csvRows = items.map((i) =>
         [
@@ -936,38 +1325,30 @@ export function registerInterviewRoutes(app: Express) {
           i.ownerName,
           i.totalExpYears ?? '',
           i.expectedCtc ?? '',
-          i.officialNoticeDays ?? '',
+          i.tab,
           i.bucket,
-          i.internalScreening,
-          i.latestRound?.shortlistedBy ?? '',
-          i.latestRound?.interviewerName ?? '',
-          i.latestRound?.scheduledAt ?? '',
-          i.latestRound?.meetingMode ?? '',
-          i.latestRound?.meetingLink ?? '',
-          i.latestRound?.attendanceStatus ?? '',
+          i.sla.label,
+          i.latestRound?.decision ?? '',
           i.latestRound?.rating ?? '',
           i.latestRound?.techSkillsScore ?? '',
           i.latestRound?.commScore ?? '',
+          i.latestRound?.interviewerName ?? '',
+          i.latestRound?.scheduledAt ?? '',
           i.latestRound?.feedback ?? '',
           i.sharedWithClient,
-          i.sharedWithClientDate ?? '',
         ]
           .map(csvEscape)
           .join(','),
       );
 
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.setHeader(
-        'Content-Disposition',
-        'attachment; filename="recova_hr_internal_interviews.csv"',
-      );
+      res.setHeader('Content-Disposition', 'attachment; filename="recova_hr_internal_interviews.csv"');
       res.send([header.join(','), ...csvRows].join('\n'));
     } catch (error) {
       handleErr(res, error, 'Unable to export Internal Interview Tracker.');
     }
   });
 
-  // 8. CSV Export: Client Interview Tracker
   app.get('/api/interviews/client/export', requireAuth, async (req: AuthRequest, res: Response) => {
     try {
       const { user, permissions } = await getAuthCtx(req);
@@ -988,20 +1369,16 @@ export function registerInterviewRoutes(app: Express) {
         'Total Exp (Yrs)',
         'ECTC (LPA)',
         'Shared Date',
-        'Tracker Status',
         'Client Stage',
+        'SLA Aging',
         'Current Round',
-        'Rounds Completed',
+        'Rounds Count',
         'Client SPOC',
         'Panel Name',
-        'Panel Email',
-        'Slot Date & Time',
-        'Mode',
-        'Meeting Link',
-        'Attendance',
+        'Slot',
+        'Decision',
         'Rating (/5)',
         'Feedback',
-        'Next Action',
         'Offer Status',
       ];
       const csvRows = items.map((i) =>
@@ -1015,20 +1392,16 @@ export function registerInterviewRoutes(app: Express) {
           i.totalExpYears ?? '',
           i.expectedCtc ?? '',
           i.sharedWithClientDate ?? '',
-          i.bucket,
           i.clientStageStatus,
+          i.sla.label,
           i.latestRound?.roundType ?? '',
           i.roundsCount,
           i.latestRound?.clientSpoc ?? '',
           i.latestRound?.interviewerName ?? '',
-          i.latestRound?.panelEmail ?? '',
           i.latestRound?.scheduledAt ?? '',
-          i.latestRound?.meetingMode ?? '',
-          i.latestRound?.meetingLink ?? '',
-          i.latestRound?.attendanceStatus ?? '',
+          i.latestRound?.decision ?? '',
           i.latestRound?.rating ?? '',
           i.latestRound?.feedback ?? '',
-          i.latestRound?.nextAction ?? '',
           i.offerStatus ?? '',
         ]
           .map(csvEscape)
@@ -1036,10 +1409,7 @@ export function registerInterviewRoutes(app: Express) {
       );
 
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.setHeader(
-        'Content-Disposition',
-        'attachment; filename="recova_hr_client_interviews.csv"',
-      );
+      res.setHeader('Content-Disposition', 'attachment; filename="recova_hr_client_interviews.csv"');
       res.send([header.join(','), ...csvRows].join('\n'));
     } catch (error) {
       handleErr(res, error, 'Unable to export Client Interview Tracker.');
@@ -1083,6 +1453,13 @@ export async function seedInterviewRoundsIfNeeded(actorUserId: number): Promise<
               : a.internalScreening === 'Screen Reject'
                 ? 'Completed - Rejected'
                 : 'Scheduled',
+          decision:
+            a.internalScreening === 'Screen Select'
+              ? 'Yes'
+              : a.internalScreening === 'Screen Reject'
+                ? 'No'
+                : null,
+          scorecardCompleted: a.internalScreening !== 'Scheduled',
           rating: a.internalScreening === 'Screen Select' ? '4.2' : a.internalScreening === 'Screen Reject' ? '2.4' : null,
           techSkillsScore: a.internalScreening === 'Screen Select' ? 'Strong' : a.internalScreening === 'Screen Reject' ? 'Weak' : null,
           commScore: a.internalScreening === 'Screen Select' ? 'Good' : null,
@@ -1117,6 +1494,8 @@ export async function seedInterviewRoundsIfNeeded(actorUserId: number): Promise<
               : a.clientStageStatus === 'Interviewed - Feedback Pending'
                 ? 'Feedback Pending'
                 : 'Completed - Selected',
+          decision: a.clientStageStatus.includes('Select') ? 'Strong Yes' : null,
+          scorecardCompleted: a.clientStageStatus.includes('Select'),
           rating: a.clientStageStatus.includes('Select') ? '4.5' : null,
           feedback:
             a.clientStageStatus === 'Final Select'

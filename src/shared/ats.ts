@@ -28,6 +28,7 @@ export const INTERNAL_SCREENING_OPTIONS = [
   'NA',
   'Pending',
   'Scheduled',
+  'On Hold',
   'Screen Select',
   'Screen Reject',
   'Backout',
@@ -50,6 +51,7 @@ export const CLIENT_STAGE_OPTIONS = [
   'To be Interviewed',
   'Interview Scheduled',
   'Interviewed - Feedback Pending',
+  'On Hold',
   'L1 Select',
   'L1 Reject',
   'L2 Select',
@@ -91,6 +93,37 @@ export const WORKING_STATUS_OPTIONS = [
 
 export const WORKING_MODE_OPTIONS = ['WFO', 'WFH', 'Hybrid', 'Both'] as const;
 
+export const GENDER_OPTIONS = ['Male', 'Female', 'Other', 'Prefer not to say'] as const;
+
+export const MAIL_ACK_OPTIONS = ['Pending', 'Received'] as const;
+
+export const CAN_JOIN_IN_OPTIONS = [
+  'Immediate',
+  '7 Days',
+  '15 Days',
+  '30 Days',
+  '45 Days',
+  '60 Days',
+  '90 Days',
+  'Serving Notice',
+] as const;
+
+export const MAX_EDUCATION_OPTIONS = [
+  'B.Tech / B.E.',
+  'BCA',
+  'B.Sc',
+  'B.Com',
+  'BA',
+  'MCA',
+  'M.Tech / M.E.',
+  'MBA',
+  'M.Sc',
+  'M.Com',
+  'Diploma',
+  'PhD',
+  'Other',
+] as const;
+
 export const REASON_FOR_CHANGE_OPTIONS = [
   'Professional Growth',
   'Monetary + Profile Upgrade',
@@ -113,11 +146,86 @@ export const CLIENT_ROUND_TYPES = ['L1', 'L2', 'L3', 'Manager', 'HR'] as const;
 export const ROUND_STATUSES = [
   'Scheduled',
   'Completed - Selected',
+  'On Hold',
   'Completed - Rejected',
   'Feedback Pending',
   'No Show',
   'Rescheduled',
 ] as const;
+
+export const INTERVIEW_DECISIONS = [
+  'Strong Yes',
+  'Yes',
+  'Hold',
+  'No',
+  'Strong No',
+] as const;
+
+export type InterviewDecision = (typeof INTERVIEW_DECISIONS)[number];
+
+export interface SlaResult {
+  daysInStage: number;
+  level: 'ok' | 'warning' | 'overdue' | 'none';
+  label: string;
+  thresholdDays: number;
+}
+
+export function computeSlaStatus(params: {
+  currentStage?: string | null;
+  internalScreening?: string | null;
+  clientStageStatus?: string | null;
+  sharedWithClient?: string | null;
+  stageEnteredAt?: string | Date | null;
+  sourcedDate?: string | null;
+}): SlaResult {
+  const stage = (params.currentStage || '').trim();
+  if (stage === 'Joined' || stage === 'Rejected / Dropped' || stage === 'Selected') {
+    return { daysInStage: 0, level: 'none', label: '', thresholdDays: 0 };
+  }
+
+  let refMs = Date.now();
+  if (params.stageEnteredAt) {
+    const t = new Date(params.stageEnteredAt).getTime();
+    if (!Number.isNaN(t)) refMs = t;
+  } else if (params.sourcedDate) {
+    const p = parseSafeDate(params.sourcedDate);
+    if (p) {
+      const t = new Date(`${p}T00:00:00`).getTime();
+      if (!Number.isNaN(t)) refMs = t;
+    }
+  }
+  const daysInStage = Math.max(0, Math.floor((Date.now() - refMs) / (1000 * 60 * 60 * 24)));
+
+  let warn = 3;
+  let overdue = 5;
+  if (params.internalScreening === 'Screen Select' && params.sharedWithClient !== 'Yes') {
+    warn = 1;
+    overdue = 2;
+  } else if (stage === 'Internal Screening') {
+    warn = 2;
+    overdue = 4;
+  } else if (stage === 'Shared with Client' || params.clientStageStatus === 'Interviewed - Feedback Pending') {
+    warn = 2;
+    overdue = 4;
+  } else if (stage === 'Client Interview') {
+    warn = 3;
+    overdue = 5;
+  } else if (stage === 'Offer Stage') {
+    warn = 4;
+    overdue = 7;
+  } else if (stage === 'On Hold' || params.internalScreening === 'On Hold' || params.clientStageStatus === 'On Hold') {
+    warn = 5;
+    overdue = 10;
+  }
+
+  if (daysInStage >= overdue) {
+    return { daysInStage, level: 'overdue', label: `${daysInStage}d · Overdue`, thresholdDays: overdue };
+  }
+  if (daysInStage >= warn) {
+    return { daysInStage, level: 'warning', label: `${daysInStage}d · Due Soon`, thresholdDays: overdue };
+  }
+  return { daysInStage, level: 'ok', label: `${daysInStage}d`, thresholdDays: overdue };
+}
 
 export const INTERVIEW_ATTENDANCE_OPTIONS = [
   'Pending',
@@ -147,7 +255,10 @@ export function getInterviewStatusTone(status: string | null | undefined): strin
     s === 'L2 Select' ||
     s === 'L3 / Manager Select' ||
     s === 'Final Select' ||
-    s === 'Joined'
+    s === 'Joined' ||
+    s === 'Strong Yes' ||
+    s === 'Yes' ||
+    s === 'Eligible for Client'
   ) {
     return 'bg-[#ECFDF5] text-[#047857] border border-[#6EE7B7]';
   }
@@ -159,7 +270,9 @@ export function getInterviewStatusTone(status: string | null | undefined): strin
     s === 'Interviewed - Feedback Pending' ||
     s === 'Shortlisting Pending' ||
     s === 'Pending' ||
-    s === 'Rescheduled'
+    s === 'Rescheduled' ||
+    s === 'On Hold' ||
+    s === 'Hold'
   ) {
     return 'bg-[#FFFBEB] text-[#B45309] border border-[#FCD34D]';
   }
@@ -171,7 +284,9 @@ export function getInterviewStatusTone(status: string | null | undefined): strin
     s === 'Backout' ||
     s === 'Backout/Dropped' ||
     s === 'No Show' ||
-    s === 'Cancelled'
+    s === 'Cancelled' ||
+    s === 'No' ||
+    s === 'Strong No'
   ) {
     return 'bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA]';
   }
@@ -234,6 +349,7 @@ export function deriveCanonicalStage(params: {
   if (['L1 Reject', 'L2 Reject', 'Screen Reject', 'Backout/Dropped'].includes(cs)) {
     return 'Rejected / Dropped';
   }
+  if (cs === 'On Hold') return 'On Hold';
   if (
     [
       'Interview Scheduled',
@@ -257,6 +373,7 @@ export function deriveCanonicalStage(params: {
 
   const scr = (params.internalScreening || '').trim();
   if (['Screen Reject', 'Backout'].includes(scr)) return 'Rejected / Dropped';
+  if (scr === 'On Hold') return 'On Hold';
   if (['Pending', 'Scheduled', 'Screen Select'].includes(scr)) return 'Internal Screening';
 
   const s1 = (params.step1Status || '').trim();
@@ -390,4 +507,12 @@ export interface DuplicateMatch {
   latestOpening: string | null;
   latestStage: string | null;
   sourcedDate: string | null;
+  existingOpeningIds?: number[];
+  existingSubmissions?: Array<{
+    applicationId: number;
+    openingId: number;
+    clientName: string;
+    profileName: string;
+    stage: string;
+  }>;
 }

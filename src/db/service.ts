@@ -208,8 +208,10 @@ export async function checkDuplicates(params: {
       const matchedOn: 'phone' | 'email' | 'both' =
         phoneHit && emailHit ? 'both' : phoneHit ? 'phone' : 'email';
 
-      const latestAppRows = await db
+      const existingAppsRows = await db
         .select({
+          applicationId: applications.id,
+          openingId: openings.id,
           clientName: clients.name,
           profileName: openings.profileName,
           currentStage: applications.currentStage,
@@ -219,10 +221,9 @@ export async function checkDuplicates(params: {
         .innerJoin(openings, eq(applications.openingId, openings.id))
         .innerJoin(clients, eq(openings.clientId, clients.id))
         .where(eq(applications.candidateId, m.id))
-        .orderBy(desc(applications.createdAt))
-        .limit(1);
+        .orderBy(desc(applications.createdAt));
 
-      const latest = latestAppRows[0];
+      const latest = existingAppsRows[0];
       const isOwnRecord = m.ownerUserId === params.currentUserId;
 
       results.push({
@@ -239,6 +240,14 @@ export async function checkDuplicates(params: {
         latestOpening: latest?.profileName ?? null,
         latestStage: latest?.currentStage ?? null,
         sourcedDate: latest?.sourcedDate ?? null,
+        existingOpeningIds: existingAppsRows.map((a) => a.openingId),
+        existingSubmissions: existingAppsRows.map((a) => ({
+          applicationId: a.applicationId,
+          openingId: a.openingId,
+          clientName: a.clientName,
+          profileName: a.profileName,
+          stage: a.currentStage,
+        })),
       });
     }
 

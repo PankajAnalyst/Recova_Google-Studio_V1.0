@@ -116,13 +116,17 @@ export default function App() {
 
   const loadWorkspaceMeta = useCallback(async () => {
     try {
-      const [meRes, clientsRes, openingsRes, teamRes] = await Promise.all([
-        api.getMe(),
-        api.getClients(),
-        api.getOpenings(),
-        api.getTeam(),
-      ]);
+      const meRes = await api.getMe();
       setProfile(meRes.user);
+      const effectivePerms =
+        meRes.user.permissions ?? resolveEffectivePermissions(meRes.user.role, []);
+      const [clientsRes, openingsRes, teamRes] = await Promise.all([
+        api.getClients().catch(() => ({ clients: [] as ClientItem[] })),
+        effectivePerms.openings?.canView
+          ? api.getOpenings().catch(() => ({ openings: [] as OpeningItem[] }))
+          : Promise.resolve({ openings: [] as OpeningItem[] }),
+        api.getTeam().catch(() => ({ team: [] as UserProfile[], isAdmin: false })),
+      ]);
       setClients(clientsRes.clients);
       setOpenings(openingsRes.openings);
       setTeam(teamRes.team);
@@ -161,6 +165,33 @@ export default function App() {
     }
     setMobileMenuOpen(false);
   }, []);
+
+  // Automatically redirect if the active module is not permitted for the signed-in user
+  useEffect(() => {
+    if (!profile) return;
+    const effective =
+      profile.permissions ?? resolveEffectivePermissions(profile.role, []);
+    if (effective[view as ModuleKey]?.canView) return;
+    const fallbackOrder: ViewId[] = [
+      'dashboard',
+      'candidates',
+      'pipeline',
+      'internal_interviews',
+      'client_interviews',
+      'commercial',
+      'openings',
+      'joined',
+      'offers',
+      'exits',
+      'duplicates',
+      'import',
+      'admin',
+    ];
+    const firstAllowed = fallbackOrder.find((id) => effective[id as ModuleKey]?.canView);
+    if (firstAllowed && firstAllowed !== view) {
+      setView(firstAllowed);
+    }
+  }, [profile, view]);
 
   if (!authReady) {
     return (
@@ -374,7 +405,13 @@ export default function App() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto">
+        <main
+          className={`flex-1 w-full mx-auto ${
+            view === 'candidates' || view === 'pipeline'
+              ? 'max-w-none p-2.5 lg:p-3.5'
+              : 'max-w-[1600px] p-4 lg:p-6'
+          }`}
+        >
           {!perms[view as ModuleKey]?.canView ? (
             <div className="bg-white border border-[#FECACA] rounded-lg p-8 max-w-lg space-y-2">
               <h2 className="text-base font-semibold text-[#B91C1C]">Access Restricted</h2>
@@ -482,7 +519,7 @@ export default function App() {
       {/* Modals & Drawer */}
       <AddCandidateModal
         open={addModalOpen}
-        isAdmin={profile.role === 'admin'}
+        isAdmin={perms.candidates.dataScope === 'all'}
         clients={clients}
         openings={openings}
         onClose={() => setAddModalOpen(false)}

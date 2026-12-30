@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   api,
   type ApplicationRow,
@@ -6,17 +6,20 @@ import {
   type OpeningItem,
 } from '../lib/api';
 import {
-  CANONICAL_STAGES,
   CLIENT_STAGE_OPTIONS,
-  RESUME_SOURCES,
-  WORKING_STATUS_OPTIONS,
   formatDateShort,
   type UserProfile,
 } from '../shared/ats';
 import {
+  ColumnFilterPopover,
+  getColorfulChipTone,
+  type FilterChipOption,
+} from './ColumnFilterPopover';
+import {
   AlertCircle,
   CheckSquare,
   Download,
+  Filter,
   Plus,
   Search,
   UserMinus,
@@ -53,15 +56,64 @@ const SLA_TONE: Record<string, string> = {
   ok: 'text-[#475569] bg-[#F8FAFC] border-[#E2E8F0]',
 };
 
+type ColFilterKey =
+  | 'clientName'
+  | 'profileName'
+  | 'currentStage'
+  | 'slaLevel'
+  | 'internalQueue'
+  | 'clientStageStatus'
+  | 'resumeSource'
+  | 'workingMode'
+  | 'ownerName';
+
+const FILTER_LABELS: Record<ColFilterKey, string> = {
+  clientName: 'Client',
+  profileName: 'Position',
+  currentStage: 'Stage',
+  slaLevel: 'SLA',
+  internalQueue: 'Internal Queue',
+  clientStageStatus: 'Client Status',
+  resumeSource: 'Source',
+  workingMode: 'Work Mode',
+  ownerName: 'Owner',
+};
+
 function canToggleInternal(row: ApplicationRow): boolean {
   return row.sharedWithClient !== 'Yes' && row.currentStage !== 'Joined' && !row.employeeId;
 }
 
+function getRowColValue(row: ApplicationRow, key: ColFilterKey): string {
+  switch (key) {
+    case 'clientName':
+      return row.clientName || '—';
+    case 'profileName':
+      return row.profileName || '—';
+    case 'currentStage':
+      return row.currentStage || 'Sourced';
+    case 'slaLevel':
+      if (!row.sla || row.sla.level === 'none') return 'None';
+      if (row.sla.level === 'overdue') return 'Overdue';
+      if (row.sla.level === 'warning') return 'Due Soon';
+      return 'Healthy';
+    case 'internalQueue':
+      if (!canToggleInternal(row)) {
+        return row.sharedWithClient === 'Yes' ? 'Client Shared' : 'Completed';
+      }
+      return row.assignedToInternal ? 'Assigned' : 'Unassigned';
+    case 'clientStageStatus':
+      return row.clientStageStatus || 'NA';
+    case 'resumeSource':
+      return row.resumeSource || '—';
+    case 'workingMode':
+      return row.workingMode || '—';
+    case 'ownerName':
+      return row.ownerName || '—';
+  }
+}
+
 export function CandidatesView({
   user,
-  clients,
-  openings,
-  team,
   initialStage = 'All',
   onOpenCandidate,
   onOpenAddModal,
@@ -69,19 +121,24 @@ export function CandidatesView({
   refreshKey,
   onMutated,
 }: CandidatesViewProps) {
-  const [rows, setRows] = useState<ApplicationRow[]>([]);
+  const [allRows, setAllRows] = useState<ApplicationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
   const [search, setSearch] = useState('');
-  const [clientId, setClientId] = useState('All');
-  const [openingId, setOpeningId] = useState('All');
-  const [stage, setStage] = useState(initialStage || 'All');
-  const [source, setSource] = useState('All');
-  const [workingStatus, setWorkingStatus] = useState('All');
   const [skill, setSkill] = useState('');
-  const [ownerUserId, setOwnerUserId] = useState('All');
+  const [colFilters, setColFilters] = useState<Record<ColFilterKey, string[]>>({
+    clientName: [],
+    profileName: [],
+    currentStage: initialStage && initialStage !== 'All' ? [initialStage] : [],
+    slaLevel: [],
+    internalQueue: [],
+    clientStageStatus: [],
+    resumeSource: [],
+    workingMode: [],
+    ownerName: [],
+  });
 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -89,7 +146,10 @@ export function CandidatesView({
   const [rowBusyId, setRowBusyId] = useState<number | null>(null);
 
   useEffect(() => {
-    setStage(initialStage || 'All');
+    setColFilters((prev) => ({
+      ...prev,
+      currentStage: initialStage && initialStage !== 'All' ? [initialStage] : [],
+    }));
   }, [initialStage]);
 
   useEffect(() => {
@@ -100,17 +160,11 @@ export function CandidatesView({
       api
         .getApplications({
           search: search.trim() || undefined,
-          clientId: clientId !== 'All' ? clientId : undefined,
-          openingId: openingId !== 'All' ? openingId : undefined,
-          stage: stage !== 'All' ? stage : undefined,
-          source: source !== 'All' ? source : undefined,
-          workingStatus: workingStatus !== 'All' ? workingStatus : undefined,
           skill: skill.trim() || undefined,
-          ownerUserId: user.role === 'admin' && ownerUserId !== 'All' ? ownerUserId : undefined,
         })
         .then((res) => {
           if (active) {
-            setRows(res.applications);
+            setAllRows(res.applications);
             const visibleIds = new Set(res.applications.map((r) => r.id));
             setSelectedIds((prev) => prev.filter((id) => visibleIds.has(id)));
           }
@@ -126,30 +180,87 @@ export function CandidatesView({
       active = false;
       clearTimeout(timer);
     };
-  }, [search, clientId, openingId, stage, source, workingStatus, skill, ownerUserId, user.role, refreshKey]);
+  }, [search, skill, refreshKey]);
 
-  const filteredOpenings =
-    clientId === 'All' ? openings : openings.filter((o) => String(o.clientId) === clientId);
+  const setColFilter = (key: ColFilterKey, values: string[]) => {
+    setColFilters((prev) => ({ ...prev, [key]: values }));
+  };
 
-  const hasFilters =
-    Boolean(search.trim()) ||
-    clientId !== 'All' ||
-    openingId !== 'All' ||
-    stage !== 'All' ||
-    source !== 'All' ||
-    workingStatus !== 'All' ||
-    Boolean(skill.trim()) ||
-    ownerUserId !== 'All';
+  const buildOptions = useMemo(() => {
+    const map: Record<ColFilterKey, FilterChipOption[]> = {
+      clientName: [],
+      profileName: [],
+      currentStage: [],
+      slaLevel: [],
+      internalQueue: [],
+      clientStageStatus: [],
+      resumeSource: [],
+      workingMode: [],
+      ownerName: [],
+    };
+    const keys = Object.keys(map) as ColFilterKey[];
+    for (const key of keys) {
+      const counts = new Map<string, number>();
+      for (const row of allRows) {
+        const val = getRowColValue(row, key);
+        counts.set(val, (counts.get(val) ?? 0) + 1);
+      }
+      map[key] = Array.from(counts.entries())
+        .sort(([a, ca], [b, cb]) => cb - ca || a.localeCompare(b))
+        .map(([value, count]) => ({
+          value,
+          label: value,
+          count,
+          toneClass: getColorfulChipTone(value),
+        }));
+    }
+    return map;
+  }, [allRows]);
 
-  const clearFilters = () => {
+  const rows = useMemo(() => {
+    const keys = Object.keys(colFilters) as ColFilterKey[];
+    return allRows.filter((row) =>
+      keys.every((k) => {
+        const allowed = colFilters[k];
+        if (!allowed || allowed.length === 0) return true;
+        return allowed.includes(getRowColValue(row, k));
+      }),
+    );
+  }, [allRows, colFilters]);
+
+  const activeFilterEntries = useMemo(() => {
+    const out: Array<{ key: ColFilterKey; value: string; toneClass: string }> = [];
+    (Object.keys(colFilters) as ColFilterKey[]).forEach((k) => {
+      colFilters[k].forEach((val) => {
+        out.push({ key: k, value: val, toneClass: getColorfulChipTone(val) });
+      });
+    });
+    return out;
+  }, [colFilters]);
+
+  const hasFilters = Boolean(search.trim()) || Boolean(skill.trim()) || activeFilterEntries.length > 0;
+
+  const clearAllFilters = () => {
     setSearch('');
-    setClientId('All');
-    setOpeningId('All');
-    setStage('All');
-    setSource('All');
-    setWorkingStatus('All');
     setSkill('');
-    setOwnerUserId('All');
+    setColFilters({
+      clientName: [],
+      profileName: [],
+      currentStage: [],
+      slaLevel: [],
+      internalQueue: [],
+      clientStageStatus: [],
+      resumeSource: [],
+      workingMode: [],
+      ownerName: [],
+    });
+  };
+
+  const removeSingleFilter = (key: ColFilterKey, value: string) => {
+    setColFilters((prev) => ({
+      ...prev,
+      [key]: prev[key].filter((v) => v !== value),
+    }));
   };
 
   const allSelected = rows.length > 0 && selectedIds.length === rows.length;
@@ -270,35 +381,46 @@ export function CandidatesView({
     }
   };
 
+  const hasAllScope =
+    user.permissions?.candidates?.dataScope === 'all' ||
+    (!user.permissions && user.role === 'admin');
+  const showOwnerCol = hasAllScope || buildOptions.ownerName.length > 1;
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">
-            {user.role === 'admin' ? 'Master Candidate Database' : 'My Candidates'}
+    <div className="space-y-2.5">
+      {/* Compact Header & Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-baseline gap-2.5 min-w-0">
+          <h1 className="text-lg font-semibold tracking-tight text-[#0F172A] whitespace-nowrap">
+            {hasAllScope ? 'Master Candidate Database' : 'My Candidates'}
           </h1>
-          <p className="text-sm text-[#64748B] mt-0.5">
-            One row per candidate, position &amp; client. Assign candidates directly to Internal Interviews inline or in bulk.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-xs font-mono tabular-nums text-[#64748B] whitespace-nowrap">
+            {rows.length} / {allRows.length} rows
+          </span>
           {overdueCount > 0 && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-md tabular-nums">
-              <AlertCircle className="w-3.5 h-3.5" />
+            <button
+              type="button"
+              onClick={() => setColFilter('slaLevel', ['Overdue'])}
+              className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded tabular-nums cursor-pointer"
+            >
+              <AlertCircle className="w-3 h-3" />
               {overdueCount} SLA overdue
-            </span>
+            </button>
           )}
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={handleExport}
             disabled={exporting}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-md whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-md whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
           >
             <Download className="w-3.5 h-3.5" />
             <span>{exporting ? 'Exporting...' : 'Export CSV'}</span>
           </button>
           <button
             onClick={onOpenAddModal}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Candidate</span>
@@ -306,135 +428,89 @@ export function CandidatesView({
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="bg-white border border-[#E2E8F0] rounded-lg p-3 space-y-3">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
-          <div className="md:col-span-4 relative">
-            <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
+      {/* Slim Search + Quick Colorful Filter Trigger Strip */}
+      <div className="bg-white border border-[#E2E8F0] rounded-lg px-2.5 py-2 space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 min-w-[200px] max-w-md">
+            <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, phone, email, role, or location..."
-              className="w-full h-9 pl-8 pr-3 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              placeholder="Search name, phone, email, role, location..."
+              className="w-full h-8 pl-8 pr-2.5 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
             />
           </div>
-          <select
-            value={clientId}
-            onChange={(e) => {
-              setClientId(e.target.value);
-              setOpeningId('All');
-            }}
-            className="md:col-span-2 h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md text-[#334155] focus:outline-none focus:border-[#1D4ED8]"
-          >
-            <option value="All">All Clients</option>
-            {clients.map((c) => (
-              <option key={c.id} value={String(c.id)}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <select
-            value={openingId}
-            onChange={(e) => setOpeningId(e.target.value)}
-            className="md:col-span-2 h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md text-[#334155] focus:outline-none focus:border-[#1D4ED8]"
-          >
-            <option value="All">All Openings</option>
-            {filteredOpenings.map((o) => (
-              <option key={o.id} value={String(o.id)}>
-                {o.clientName} · {o.profileName}
-              </option>
-            ))}
-          </select>
-          <select
-            value={stage}
-            onChange={(e) => setStage(e.target.value)}
-            className="md:col-span-2 h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md text-[#334155] focus:outline-none focus:border-[#1D4ED8]"
-          >
-            <option value="All">All Stages</option>
-            {CANONICAL_STAGES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-          <select
-            value={source}
-            onChange={(e) => setSource(e.target.value)}
-            className="md:col-span-2 h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md text-[#334155] focus:outline-none focus:border-[#1D4ED8]"
-          >
-            <option value="All">All Sources</option>
-            {RESUME_SOURCES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <select
-            value={workingStatus}
-            onChange={(e) => setWorkingStatus(e.target.value)}
-            className="h-8 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md text-[#334155] focus:outline-none focus:border-[#1D4ED8]"
-          >
-            <option value="All">All Working Status</option>
-            {WORKING_STATUS_OPTIONS.map((w) => (
-              <option key={w} value={w}>
-                {w}
-              </option>
-            ))}
-          </select>
           <input
             type="text"
             value={skill}
             onChange={(e) => setSkill(e.target.value)}
             placeholder="Filter skill (e.g. React, Java)"
-            className="h-8 w-48 px-2.5 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:outline-none focus:border-[#1D4ED8]"
+            className="h-8 w-44 px-2.5 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md focus:outline-none focus:border-[#1D4ED8]"
           />
-          {user.role === 'admin' && (
-            <select
-              value={ownerUserId}
-              onChange={(e) => setOwnerUserId(e.target.value)}
-              className="h-8 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md text-[#334155] focus:outline-none focus:border-[#1D4ED8]"
-            >
-              <option value="All">All Recruiters</option>
-              {team.map((t) => (
-                <option key={t.id} value={String(t.id)}>
-                  {t.fullName}
-                </option>
-              ))}
-            </select>
-          )}
-          <div className="ml-auto flex items-center gap-3 text-xs text-[#64748B]">
-            <span className="font-mono tabular-nums">{rows.length} rows</span>
+
+          <div className="flex items-center gap-1 text-[11px] text-[#64748B] pl-1">
+            <Filter className="w-3 h-3" />
+            <span className="hidden sm:inline">Source:</span>
+            <ColumnFilterPopover
+              title="Source"
+              options={buildOptions.resumeSource}
+              selected={colFilters.resumeSource}
+              onChange={(next) => setColFilter('resumeSource', next)}
+            />
+          </div>
+
+          <div className="ml-auto flex items-center gap-2 text-[11px] text-[#64748B]">
+            <span className="hidden md:inline">
+              Click any column filter icon to select colorful value boxes
+            </span>
             {hasFilters && (
               <button
-                onClick={clearFilters}
-                className="inline-flex items-center gap-1 text-[#1D4ED8] hover:underline cursor-pointer"
+                type="button"
+                onClick={clearAllFilters}
+                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded cursor-pointer"
               >
                 <X className="w-3 h-3" />
-                Clear
+                Clear all
               </button>
             )}
           </div>
         </div>
+
+        {/* Active Colorful Filter Boxes */}
+        {activeFilterEntries.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F1F5F9]">
+            {activeFilterEntries.map((entry) => (
+              <button
+                key={`${entry.key}:${entry.value}`}
+                type="button"
+                onClick={() => removeSingleFilter(entry.key, entry.value)}
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-medium cursor-pointer ${entry.toneClass}`}
+                title={`Remove ${FILTER_LABELS[entry.key]}: ${entry.value}`}
+              >
+                <span className="opacity-70">{FILTER_LABELS[entry.key]}:</span>
+                <span>{entry.value}</span>
+                <X className="w-3 h-3 ml-0.5" />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Bulk Action Toolbar */}
       {selectedIds.length > 0 && (
-        <div className="sticky top-14 z-20 bg-[#EFF6FF] border border-[#93C5FD] rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="sticky top-14 z-30 bg-[#EFF6FF] border border-[#93C5FD] rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#1D4ED8] tabular-nums">
             <CheckSquare className="w-4 h-4" />
             <span>
               {selectedIds.length} row{selectedIds.length === 1 ? '' : 's'} selected
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               onClick={handleBulkAssignInternal}
               disabled={bulkBusy}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md cursor-pointer disabled:opacity-50"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>Assign to Internal</span>
@@ -442,10 +518,10 @@ export function CandidatesView({
             <button
               onClick={handleBulkUnassignInternal}
               disabled={bulkBusy}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-md cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-md cursor-pointer disabled:opacity-50"
             >
               <UserMinus className="w-3.5 h-3.5" />
-              <span>Unassign Internal</span>
+              <span>Unassign</span>
             </button>
             <select
               value={bulkClientStage}
@@ -454,9 +530,9 @@ export function CandidatesView({
                 setBulkClientStage(e.target.value);
                 handleBulkStageApply(e.target.value);
               }}
-              className="h-8 px-2.5 text-xs bg-white border border-[#CBD5E1] rounded-md text-[#334155]"
+              className="h-7 px-2 text-xs bg-white border border-[#CBD5E1] rounded-md text-[#334155]"
             >
-              <option value="">Bulk Set Client Stage...</option>
+              <option value="">Bulk Client Stage...</option>
               {CLIENT_STAGE_OPTIONS.map((cs) => (
                 <option key={cs} value={cs}>
                   {cs}
@@ -465,7 +541,7 @@ export function CandidatesView({
             </select>
             <button
               onClick={() => setSelectedIds([])}
-              className="px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
+              className="px-2 py-1 text-xs font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
             >
               Clear
             </button>
@@ -473,29 +549,38 @@ export function CandidatesView({
         </div>
       )}
 
-      {/* Table */}
+      {/* Full-Width High-Density Table with Frozen Left Columns */}
       <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
         {error ? (
           <div className="p-6 text-sm text-[#B91C1C]">{error}</div>
         ) : loading ? (
-          <div className="p-6 space-y-2.5">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-9 bg-[#F8FAFC] rounded animate-pulse" />
+          <div className="p-4 space-y-2">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="h-8 bg-[#F8FAFC] rounded animate-pulse" />
             ))}
           </div>
         ) : rows.length === 0 ? (
           <div className="p-10 text-center space-y-2">
             <p className="text-sm font-medium text-[#0F172A]">No candidates match these filters</p>
             <p className="text-xs text-[#64748B]">
-              Try clearing your filters or add a new candidate record.
+              Try removing a colorful filter chip or add a new candidate record.
             </p>
+            {hasFilters && (
+              <button
+                onClick={clearAllFilters}
+                className="px-3 py-1.5 text-xs font-medium text-[#1D4ED8] bg-[#EFF6FF] border border-[#93C5FD] rounded-md cursor-pointer"
+              >
+                Reset All Filters
+              </button>
+            )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto max-h-[calc(100vh-195px)]">
             <table className="w-full text-left border-collapse">
-              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
-                <tr className="text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
-                  <th className="w-9 px-3 py-2.5">
+              <thead className="sticky top-0 z-20 bg-[#F8FAFC]">
+                <tr className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B] border-b border-[#E2E8F0]">
+                  {/* Frozen Checkbox */}
+                  <th className="sticky left-0 top-0 z-40 w-[34px] min-w-[34px] max-w-[34px] bg-[#F8FAFC] px-2 py-2 border-b border-[#E2E8F0]">
                     <input
                       type="checkbox"
                       checked={allSelected}
@@ -504,19 +589,111 @@ export function CandidatesView({
                       className="rounded border-[#CBD5E1] cursor-pointer"
                     />
                   </th>
-                  <th className="px-3 py-2.5 whitespace-nowrap">Candidate</th>
-                  <th className="px-3 py-2.5 whitespace-nowrap">Client · Position</th>
-                  <th className="px-3 py-2.5 whitespace-nowrap">Contact</th>
-                  <th className="px-3 py-2.5 whitespace-nowrap text-right">Exp</th>
-                  <th className="px-3 py-2.5 whitespace-nowrap text-right">CTC / ECTC</th>
-                  <th className="px-3 py-2.5 whitespace-nowrap">NP · Mode</th>
-                  <th className="px-3 py-2.5 whitespace-nowrap">Stage &amp; SLA</th>
-                  <th className="px-3 py-2.5 whitespace-nowrap">Internal Queue</th>
-                  <th className="px-3 py-2.5 whitespace-nowrap">Client Status</th>
-                  {user.role === 'admin' && (
-                    <th className="px-3 py-2.5 whitespace-nowrap">Owner</th>
+                  {/* Frozen Candidate */}
+                  <th className="sticky left-[34px] top-0 z-40 w-[166px] min-w-[166px] max-w-[166px] bg-[#F8FAFC] px-2 py-2 whitespace-nowrap border-b border-[#E2E8F0]">
+                    <div className="flex items-center justify-between gap-1">
+                      <span>Candidate</span>
+                      <ColumnFilterPopover
+                        title="Source"
+                        options={buildOptions.resumeSource}
+                        selected={colFilters.resumeSource}
+                        onChange={(next) => setColFilter('resumeSource', next)}
+                      />
+                    </div>
+                  </th>
+                  {/* Frozen Client · Position (with edge shadow) */}
+                  <th className="sticky left-[200px] top-0 z-40 w-[188px] min-w-[188px] max-w-[188px] bg-[#F8FAFC] px-2 py-2 whitespace-nowrap border-b border-[#E2E8F0] border-r border-[#CBD5E1] sticky-edge-shadow">
+                    <div className="flex items-center justify-between gap-1">
+                      <span>Client · Position</span>
+                      <div className="flex items-center gap-0.5">
+                        <ColumnFilterPopover
+                          title="Client"
+                          options={buildOptions.clientName}
+                          selected={colFilters.clientName}
+                          onChange={(next) => setColFilter('clientName', next)}
+                        />
+                        <ColumnFilterPopover
+                          title="Position"
+                          options={buildOptions.profileName}
+                          selected={colFilters.profileName}
+                          onChange={(next) => setColFilter('profileName', next)}
+                        />
+                      </div>
+                    </div>
+                  </th>
+                  {/* Scrollable Columns */}
+                  <th className="px-2 py-2 whitespace-nowrap min-w-[155px]">Contact</th>
+                  <th className="px-2 py-2 whitespace-nowrap text-right w-[52px]">Exp</th>
+                  <th className="px-2 py-2 whitespace-nowrap text-right min-w-[82px]">CTC / ECTC</th>
+                  <th className="px-2 py-2 whitespace-nowrap min-w-[96px]">
+                    <div className="flex items-center justify-between gap-1">
+                      <span>NP · Mode</span>
+                      <ColumnFilterPopover
+                        title="Work Mode"
+                        options={buildOptions.workingMode}
+                        selected={colFilters.workingMode}
+                        onChange={(next) => setColFilter('workingMode', next)}
+                      />
+                    </div>
+                  </th>
+                  <th className="px-2 py-2 whitespace-nowrap min-w-[150px]">Skills</th>
+                  <th className="px-2 py-2 whitespace-nowrap min-w-[140px]">
+                    <div className="flex items-center justify-between gap-1">
+                      <span>Stage &amp; SLA</span>
+                      <div className="flex items-center gap-0.5">
+                        <ColumnFilterPopover
+                          title="Stage"
+                          options={buildOptions.currentStage}
+                          selected={colFilters.currentStage}
+                          onChange={(next) => setColFilter('currentStage', next)}
+                        />
+                        <ColumnFilterPopover
+                          title="SLA Status"
+                          options={buildOptions.slaLevel}
+                          selected={colFilters.slaLevel}
+                          onChange={(next) => setColFilter('slaLevel', next)}
+                        />
+                      </div>
+                    </div>
+                  </th>
+                  <th className="px-2 py-2 whitespace-nowrap min-w-[116px]">
+                    <div className="flex items-center justify-between gap-1">
+                      <span>Internal Queue</span>
+                      <ColumnFilterPopover
+                        title="Internal Queue"
+                        options={buildOptions.internalQueue}
+                        selected={colFilters.internalQueue}
+                        onChange={(next) => setColFilter('internalQueue', next)}
+                      />
+                    </div>
+                  </th>
+                  <th className="px-2 py-2 whitespace-nowrap min-w-[142px]">
+                    <div className="flex items-center justify-between gap-1">
+                      <span>Client Status</span>
+                      <ColumnFilterPopover
+                        title="Client Status"
+                        options={buildOptions.clientStageStatus}
+                        selected={colFilters.clientStageStatus}
+                        onChange={(next) => setColFilter('clientStageStatus', next)}
+                        align="right"
+                      />
+                    </div>
+                  </th>
+                  {showOwnerCol && (
+                    <th className="px-2 py-2 whitespace-nowrap min-w-[110px]">
+                      <div className="flex items-center justify-between gap-1">
+                        <span>Owner</span>
+                        <ColumnFilterPopover
+                          title="Owner"
+                          options={buildOptions.ownerName}
+                          selected={colFilters.ownerName}
+                          onChange={(next) => setColFilter('ownerName', next)}
+                          align="right"
+                        />
+                      </div>
+                    </th>
                   )}
-                  <th className="px-3 py-2.5 whitespace-nowrap text-right">Sourced</th>
+                  <th className="px-2.5 py-2 whitespace-nowrap text-right min-w-[84px]">Sourced</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
@@ -525,16 +702,21 @@ export function CandidatesView({
                   const assigned = Boolean(row.assignedToInternal);
                   const toggleable = canToggleInternal(row);
                   const multiCount = row.candidateSubmissionsCount || 1;
+                  const stickyCellBg = isSelected
+                    ? 'bg-[#EFF6FF]'
+                    : 'bg-white group-hover:bg-[#F8FAFC]';
+
                   return (
                     <tr
                       key={row.id}
                       onClick={() => onOpenCandidate(row.id)}
-                      className={`h-12 transition-colors cursor-pointer ${
-                        isSelected ? 'bg-[#EFF6FF]/60' : 'hover:bg-[#F8FAFC]'
+                      className={`group h-10 transition-colors cursor-pointer ${
+                        isSelected ? 'bg-[#EFF6FF]' : 'bg-white hover:bg-[#F8FAFC]'
                       }`}
                     >
+                      {/* Frozen Checkbox */}
                       <td
-                        className="px-3 py-2"
+                        className={`sticky left-0 z-10 w-[34px] min-w-[34px] max-w-[34px] px-2 py-1.5 ${stickyCellBg}`}
                         onClick={(e) => e.stopPropagation()}
                       >
                         <input
@@ -545,79 +727,98 @@ export function CandidatesView({
                           className="rounded border-[#CBD5E1] cursor-pointer"
                         />
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-medium text-[#0F172A]">
+                      {/* Frozen Candidate */}
+                      <td
+                        className={`sticky left-[34px] z-10 w-[166px] min-w-[166px] max-w-[166px] px-2 py-1.5 whitespace-nowrap ${stickyCellBg}`}
+                      >
+                        <div className="flex items-center gap-1 min-w-0">
+                          <span className="text-xs font-medium text-[#0F172A] truncate">
                             {row.candidateName}
                           </span>
                           {multiCount > 1 && (
                             <span
-                              className="inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1] tabular-nums"
+                              className="inline-flex px-1 py-0 rounded text-[9px] font-medium bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1] tabular-nums shrink-0"
                               title="Submitted to multiple positions"
                             >
-                              {multiCount} roles
+                              {multiCount}×
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-[#64748B]">
+                        <div className="text-[10px] text-[#64748B] truncate">
                           {[row.currentLocation || '—', row.resumeSource || '—'].join(' · ')}
                         </div>
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap">
-                        <div className="text-xs font-medium text-[#334155]">{row.clientName}</div>
-                        <div className="text-[11px] text-[#64748B] max-w-[180px] truncate">
+                      {/* Frozen Client · Position */}
+                      <td
+                        className={`sticky left-[200px] z-10 w-[188px] min-w-[188px] max-w-[188px] px-2 py-1.5 whitespace-nowrap border-r border-[#CBD5E1] sticky-edge-shadow ${stickyCellBg}`}
+                      >
+                        <div className="text-xs font-medium text-[#334155] truncate">
+                          {row.clientName}
+                        </div>
+                        <div className="text-[10px] text-[#64748B] truncate">
                           {row.profileName}
                         </div>
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap">
-                        <div className="text-xs font-mono tabular-nums text-[#0F172A]">
+                      {/* Scrollable Cells */}
+                      <td className="px-2 py-1.5 whitespace-nowrap">
+                        <div className="text-[11px] font-mono tabular-nums text-[#0F172A]">
                           {row.primaryPhone}
                         </div>
-                        <div className="text-[11px] text-[#64748B] max-w-[160px] truncate">
+                        <div className="text-[10px] text-[#64748B] max-w-[155px] truncate">
                           {row.email || '—'}
                         </div>
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap text-right text-xs font-mono tabular-nums text-[#334155]">
+                      <td className="px-2 py-1.5 whitespace-nowrap text-right text-[11px] font-mono tabular-nums text-[#334155]">
                         {row.totalExpYears !== null ? `${row.totalExpYears}y` : '—'}
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap text-right text-xs font-mono tabular-nums text-[#334155]">
-                        {row.currentTotalCtc !== null ? row.currentTotalCtc : '—'} /{' '}
+                      <td className="px-2 py-1.5 whitespace-nowrap text-right text-[11px] font-mono tabular-nums text-[#334155]">
+                        {row.currentTotalCtc !== null ? row.currentTotalCtc : '—'}/
                         <span className="text-[#0F172A] font-medium">
                           {row.expectedCtc !== null ? row.expectedCtc : '—'}
                         </span>
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap text-xs text-[#475569]">
+                      <td className="px-2 py-1.5 whitespace-nowrap text-[11px] text-[#475569]">
                         <span className="font-mono tabular-nums">
                           {row.officialNoticeDays !== null ? `${row.officialNoticeDays}d` : '—'}
                         </span>
                         {' · '}
                         <span>{row.workingMode || '—'}</span>
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap">
-                        <div
-                          className={`text-xs font-medium ${STAGE_TEXT_COLOR[row.currentStage] || 'text-[#334155]'}`}
-                        >
-                          {row.currentStage}
-                        </div>
-                        {row.sla && row.sla.level !== 'none' && (
+                      <td className="px-2 py-1.5 whitespace-nowrap text-[11px] text-[#475569] max-w-[160px] truncate">
+                        {row.skills.length > 0
+                          ? row.skills
+                              .slice(0, 3)
+                              .map((s) => s.skillName)
+                              .join(' · ')
+                          : '—'}
+                      </td>
+                      <td className="px-2 py-1.5 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
                           <span
-                            className={`inline-flex mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium border tabular-nums ${
-                              SLA_TONE[row.sla.level] || SLA_TONE.ok
-                            }`}
+                            className={`text-[11px] font-medium ${STAGE_TEXT_COLOR[row.currentStage] || 'text-[#334155]'}`}
                           >
-                            {row.sla.label}
+                            {row.currentStage}
                           </span>
-                        )}
+                          {row.sla && row.sla.level !== 'none' && (
+                            <span
+                              className={`inline-flex px-1 py-0 rounded text-[9px] font-medium border tabular-nums ${
+                                SLA_TONE[row.sla.level] || SLA_TONE.ok
+                              }`}
+                            >
+                              {row.sla.daysInStage}d{row.sla.level === 'overdue' ? '!' : ''}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td
-                        className="px-3 py-2 whitespace-nowrap"
+                        className="px-2 py-1.5 whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
                       >
                         {toggleable ? (
                           <button
                             onClick={() => handleToggleInternal(row)}
                             disabled={rowBusyId === row.id}
-                            className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded border transition-colors cursor-pointer disabled:opacity-50 ${
+                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium rounded border transition-colors cursor-pointer disabled:opacity-50 ${
                               assigned
                                 ? 'bg-[#ECFDF5] text-[#047857] border-[#6EE7B7] hover:bg-[#D1FAE5]'
                                 : 'bg-white text-[#1D4ED8] border-[#93C5FD] hover:bg-[#EFF6FF]'
@@ -636,19 +837,19 @@ export function CandidatesView({
                             )}
                           </button>
                         ) : (
-                          <span className="inline-flex px-2 py-0.5 rounded text-[11px] font-medium bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1]">
+                          <span className="inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1]">
                             {row.sharedWithClient === 'Yes' ? 'Client Shared' : 'Completed'}
                           </span>
                         )}
                       </td>
                       <td
-                        className="px-3 py-2 whitespace-nowrap"
+                        className="px-2 py-1.5 whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <select
                           value={row.clientStageStatus}
                           onChange={(e) => handleQuickClientStage(row, e.target.value)}
-                          className="h-7 px-1.5 text-[11px] bg-white border border-[#E2E8F0] rounded text-[#334155] focus:outline-none focus:border-[#1D4ED8]"
+                          className="h-6 px-1 text-[10px] bg-white border border-[#E2E8F0] rounded text-[#334155] focus:outline-none focus:border-[#1D4ED8] max-w-[140px]"
                         >
                           {CLIENT_STAGE_OPTIONS.map((cs) => (
                             <option key={cs} value={cs}>
@@ -657,12 +858,12 @@ export function CandidatesView({
                           ))}
                         </select>
                       </td>
-                      {user.role === 'admin' && (
-                        <td className="px-3 py-2 whitespace-nowrap text-xs text-[#475569]">
+                      {showOwnerCol && (
+                        <td className="px-2 py-1.5 whitespace-nowrap text-[11px] text-[#475569] truncate max-w-[115px]">
                           {row.ownerName}
                         </td>
                       )}
-                      <td className="px-3 py-2 whitespace-nowrap text-right text-xs font-mono tabular-nums text-[#64748B]">
+                      <td className="px-2.5 py-1.5 whitespace-nowrap text-right text-[11px] font-mono tabular-nums text-[#64748B]">
                         {formatDateShort(row.sourcedDate)}
                       </td>
                     </tr>

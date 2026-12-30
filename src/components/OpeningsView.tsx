@@ -39,6 +39,11 @@ export function OpeningsView({
   const [budgetMaxLpa, setBudgetMaxLpa] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const canEditOpenings = Boolean(user.permissions?.openings?.canEdit);
+  const canManageRoles = Boolean(
+    user.permissions?.admin?.canView && user.permissions?.admin?.canEdit,
+  );
+
   const handleCreateClient = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!clientName.trim()) return;
@@ -126,25 +131,27 @@ export function OpeningsView({
             Manage client mandates, replacement requisitions, and team role permissions.
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={() => setShowClientModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Client</span>
-          </button>
-          <button
-            onClick={() => {
-              if (!openingClientId && clients[0]) setOpeningClientId(String(clients[0].id));
-              setShowOpeningModal(true);
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Opening</span>
-          </button>
-        </div>
+        {canEditOpenings && (
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => setShowClientModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Client</span>
+            </button>
+            <button
+              onClick={() => {
+                if (!openingClientId && clients[0]) setOpeningClientId(String(clients[0].id));
+                setShowOpeningModal(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Opening</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Clients Overview */}
@@ -227,16 +234,20 @@ export function OpeningsView({
                     {o.headcount}
                   </td>
                   <td className="px-5 py-2">
-                    <select
-                      value={o.status}
-                      onChange={(e) => handleStatusChange(o.id, e.target.value)}
-                      className="h-7 px-2 text-xs bg-white border border-[#E2E8F0] rounded text-[#334155]"
-                    >
-                      <option value="Open">Open</option>
-                      <option value="On Hold">On Hold</option>
-                      <option value="Filled">Filled</option>
-                      <option value="Closed">Closed</option>
-                    </select>
+                    {canEditOpenings ? (
+                      <select
+                        value={o.status}
+                        onChange={(e) => handleStatusChange(o.id, e.target.value)}
+                        className="h-7 px-2 text-xs bg-white border border-[#E2E8F0] rounded text-[#334155]"
+                      >
+                        <option value="Open">Open</option>
+                        <option value="On Hold">On Hold</option>
+                        <option value="Filled">Filled</option>
+                        <option value="Closed">Closed</option>
+                      </select>
+                    ) : (
+                      <span className="text-xs font-medium text-[#334155]">{o.status}</span>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -246,7 +257,7 @@ export function OpeningsView({
       </section>
 
       {/* Admin Team Access */}
-      {user.role === 'admin' && (
+      {canManageRoles && (
         <section className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
           <div className="px-5 py-3.5 border-b border-[#E2E8F0]">
             <h2 className="text-sm font-semibold text-[#0F172A]">Team Access & Roles</h2>

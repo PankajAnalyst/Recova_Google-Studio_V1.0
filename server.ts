@@ -17,6 +17,7 @@ import {
   interviewRounds,
   offers,
   openings,
+  userPermissions,
   users,
 } from './src/db/schema.ts';
 import {
@@ -128,6 +129,7 @@ registerResumeParserRoute(app);
 app.get('/api/team', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const currentUser = await resolveCurrentUser(req);
+    const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
     const allUsers = await db
       .select({
         id: users.id,
@@ -143,7 +145,7 @@ app.get('/api/team', requireAuth, async (req: AuthRequest, res: Response) => {
 
     res.json({
       team: allUsers,
-      isAdmin: currentUser.role === 'admin',
+      isAdmin: perms.admin.canView && perms.admin.canEdit,
     });
   } catch (error) {
     handleRouteError(res, error, 'Unable to load team members.');
@@ -157,44 +159,84 @@ const roleSchema = z.object({
 app.patch('/api/team/:id/role', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const currentUser = await resolveCurrentUser(req);
-    if (currentUser.role !== 'admin') {
-      throw new HttpError(403, 'Only admins can update recruiter roles.');
-    }
+    const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
+    assertPerm(perms, 'admin', 'edit');
+
     const targetId = parsePositiveId(req.params.id);
     const body = roleSchema.parse(req.body);
+
+    const [target] = await db.select().from(users).where(eq(users.id, targetId)).limit(1);
+    if (!target) throw new HttpError(404, 'Team member not found.');
+
+    if (target.id === currentUser.id && body.role !== 'admin') {
+      throw new HttpError(400, 'You cannot remove your own Admin Panel access.');
+    }
+
+    if (target.role === 'admin' && body.role !== 'admin') {
+      const allAdmins = await db
+        .select({ id: users.id, isActive: users.isActive })
+        .from(users)
+        .where(eq(users.role, 'admin'));
+      if (allAdmins.filter((a) => a.id !== target.id && a.isActive).length === 0) {
+        throw new HttpError(400, 'At least one active Admin account must remain in the system.');
+      }
+    }
+
     const [updated] = await db
       .update(users)
       .set({ role: body.role, updatedAt: new Date() })
       .where(eq(users.id, targetId))
       .returning();
-    if (!updated) throw new HttpError(404, 'Team member not found.');
+
+    // Reset stale module overrides when switching preset via quick toggle
+    await db.delete(userPermissions).where(eq(userPermissions.userId, targetId));
+
+    await logActivity({
+      entityType: 'rbac',
+      entityId: targetId,
+      action: 'access_updated',
+      actorUserId: currentUser.id,
+      summary: `Updated role for ${target.fullName} to ${body.role} (overrides cleared)`,
+    });
+
     res.json({ user: updated });
   } catch (error) {
     handleRouteError(res, error, 'Unable to update role.');
   }
 });
 
-// 3. Dashboard metrics (role-scoped)
+// 3. Dashboard metrics (strictly role/dataScope-scoped with Day-1 & MoM analytics)
 app.get('/api/dashboard', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const currentUser = await resolveCurrentUser(req);
     const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
     assertPerm(perms, 'dashboard', 'view');
-    const isAdmin = perms.dashboard.dataScope === 'all';
+    const isAllScope = perms.dashboard.dataScope === 'all';
 
     const appRows = await db
       .select({
         id: applications.id,
+        openingId: applications.openingId,
         ownerUserId: applications.ownerUserId,
         ownerName: users.fullName,
         clientId: clients.id,
         clientName: clients.name,
         profileName: openings.profileName,
+        resumeSource: candidates.resumeSource,
+        internalScreening: applications.internalScreening,
+        sharedWithClient: applications.sharedWithClient,
+        sharedWithClientDate: applications.sharedWithClientDate,
+        clientStageStatus: applications.clientStageStatus,
         currentStage: applications.currentStage,
+        stageEnteredAt: applications.stageEnteredAt,
         sourcedDate: applications.sourcedDate,
+        createdAt: applications.createdAt,
         candidateName: candidates.fullName,
         offerStatus: offers.acceptanceStatus,
+        offerReleasedDate: offers.offerReleasedDate,
         expectedDoj: offers.expectedDoj,
+        actualDoj: offers.actualDoj,
+        offerUpdatedAt: offers.updatedAt,
       })
       .from(applications)
       .innerJoin(candidates, eq(applications.candidateId, candidates.id))
@@ -202,7 +244,7 @@ app.get('/api/dashboard', requireAuth, async (req: AuthRequest, res: Response) =
       .innerJoin(clients, eq(openings.clientId, clients.id))
       .innerJoin(users, eq(applications.ownerUserId, users.id))
       .leftJoin(offers, eq(offers.applicationId, applications.id))
-      .where(isAdmin ? undefined : eq(applications.ownerUserId, currentUser.id));
+      .where(isAllScope ? undefined : eq(applications.ownerUserId, currentUser.id));
 
     const openOpenings = await db
       .select({
@@ -214,51 +256,26 @@ app.get('/api/dashboard', requireAuth, async (req: AuthRequest, res: Response) =
     const empRows = await db
       .select({
         id: employees.id,
+        applicationId: employees.applicationId,
+        doj: employees.doj,
         status: employees.status,
         recruiterUserId: employees.recruiterUserId,
       })
       .from(employees)
-      .where(isAdmin ? undefined : eq(employees.recruiterUserId, currentUser.id));
+      .where(isAllScope ? undefined : eq(employees.recruiterUserId, currentUser.id));
 
-    const stageCounts: Record<string, number> = {};
-    const clientCounts: Record<string, number> = {};
-    const recruiterMap = new Map<
-      string,
-      { recruiter: string; total: number; clientShared: number; offers: number; joined: number }
-    >();
-
-    for (const r of appRows) {
-      stageCounts[r.currentStage] = (stageCounts[r.currentStage] ?? 0) + 1;
-      clientCounts[r.clientName] = (clientCounts[r.clientName] ?? 0) + 1;
-
-      const rec = recruiterMap.get(r.ownerName) ?? {
-        recruiter: r.ownerName,
-        total: 0,
-        clientShared: 0,
-        offers: 0,
-        joined: 0,
-      };
-      rec.total += 1;
-      if (
-        ['Shared with Client', 'Client Interview', 'Selected', 'Offer Stage', 'Joined'].includes(
-          r.currentStage,
-        )
-      ) {
-        rec.clientShared += 1;
-      }
-      if (r.currentStage === 'Offer Stage' || r.offerStatus === 'Accepted') {
-        rec.offers += 1;
-      }
-      if (r.currentStage === 'Joined') {
-        rec.joined += 1;
-      }
-      recruiterMap.set(r.ownerName, rec);
-    }
-
-    const upcomingDojs = appRows
-      .filter((r) => r.expectedDoj && r.currentStage === 'Offer Stage')
-      .sort((a, b) => (a.expectedDoj || '').localeCompare(b.expectedDoj || ''))
-      .slice(0, 6);
+    const roundRows = await db
+      .select({
+        id: interviewRounds.id,
+        applicationId: interviewRounds.applicationId,
+        roundType: interviewRounds.roundType,
+        status: interviewRounds.status,
+        scheduledAt: interviewRounds.scheduledAt,
+        createdAt: interviewRounds.createdAt,
+      })
+      .from(interviewRounds)
+      .innerJoin(applications, eq(interviewRounds.applicationId, applications.id))
+      .where(isAllScope ? undefined : eq(applications.ownerUserId, currentUser.id));
 
     const recentLogs = await db
       .select({
@@ -272,14 +289,389 @@ app.get('/api/dashboard', requireAuth, async (req: AuthRequest, res: Response) =
       })
       .from(activityLogs)
       .leftJoin(users, eq(activityLogs.actorUserId, users.id))
+      .where(isAllScope ? undefined : eq(activityLogs.actorUserId, currentUser.id))
       .orderBy(desc(activityLogs.createdAt))
       .limit(10);
 
+    const toDateKey = (raw: string | Date | null | undefined): string | null => {
+      if (!raw) return null;
+      if (raw instanceof Date) {
+        if (Number.isNaN(raw.getTime())) return null;
+        return raw.toISOString().slice(0, 10);
+      }
+      const s = String(raw).trim();
+      const match = s.match(/^(\d{4}-\d{2}-\d{2})/);
+      if (match) return match[1];
+      const parsed = new Date(s);
+      return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
+    };
+
+    const toMonthKey = (dateKey: string | null): string | null =>
+      dateKey && /^\d{4}-\d{2}-\d{2}$/.test(dateKey) ? dateKey.slice(0, 7) : null;
+
+    const formatMonthLabel = (monthKey: string): string => {
+      const [y, m] = monthKey.split('-').map(Number);
+      const d = new Date(Date.UTC(y, (m || 1) - 1, 1));
+      return d.toLocaleDateString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' });
+    };
+
+    const diffDaysBetween = (startKey: string | null, endKey: string | null): number | null => {
+      if (!startKey || !endKey) return null;
+      const a = new Date(`${startKey}T00:00:00Z`).getTime();
+      const b = new Date(`${endKey}T00:00:00Z`).getTime();
+      if (Number.isNaN(a) || Number.isNaN(b) || b < a) return null;
+      return Math.round((b - a) / 86400000);
+    };
+
+    const pct = (num: number, den: number): number =>
+      den > 0 ? Number(((num / den) * 100).toFixed(1)) : 0;
+
+    const stageCounts: Record<string, number> = {};
+    const clientCounts: Record<string, number> = {};
+    const sourceMap = new Map<
+      string,
+      { source: string; sourced: number; clientShared: number; offers: number; joined: number }
+    >();
+    const recruiterMap = new Map<
+      string,
+      { recruiter: string; total: number; clientShared: number; offers: number; joined: number }
+    >();
+
+    const workedOpenOpeningIds = new Set<number>();
+    const openOpeningSet = new Set(
+      openOpenings.filter((o) => o.status === 'Open').map((o) => o.id),
+    );
+
+    const activeDaySet = new Set<string>();
+    const appSourcedMap = new Map<number, string>();
+    const daysToShareArr: number[] = [];
+    const daysToOfferArr: number[] = [];
+
+    let internalClearedCount = 0;
+    let clientSharedCount = 0;
+    let offersCount = 0;
+    let joinedAllTime = 0;
+    let rejectedCount = 0;
+    let overdueSlaCount = 0;
+
+    const empDojByApp = new Map<number, string>();
+    for (const e of empRows) {
+      const dk = toDateKey(e.doj);
+      if (dk) empDojByApp.set(e.applicationId, dk);
+    }
+
+    const CLIENT_PROGRESSED_STAGES = new Set([
+      'Shared with Client',
+      'Client Interview',
+      'Selected',
+      'Offer Stage',
+      'Joined',
+    ]);
+
+    const monthlyBuckets = new Map<
+      string,
+      {
+        sourced: number;
+        internalPassed: number;
+        clientShared: number;
+        interviews: number;
+        offers: number;
+        joined: number;
+        rejected: number;
+      }
+    >();
+
+    const ensureMonth = (mk: string | null) => {
+      if (!mk) return null;
+      let b = monthlyBuckets.get(mk);
+      if (!b) {
+        b = {
+          sourced: 0,
+          internalPassed: 0,
+          clientShared: 0,
+          interviews: 0,
+          offers: 0,
+          joined: 0,
+          rejected: 0,
+        };
+        monthlyBuckets.set(mk, b);
+      }
+      return b;
+    };
+
+    let earliestActivityDate: string | null = null;
+    const trackEarliest = (dk: string | null) => {
+      if (!dk) return;
+      if (!earliestActivityDate || dk < earliestActivityDate) {
+        earliestActivityDate = dk;
+      }
+    };
+
+    for (const r of appRows) {
+      stageCounts[r.currentStage] = (stageCounts[r.currentStage] ?? 0) + 1;
+      clientCounts[r.clientName] = (clientCounts[r.clientName] ?? 0) + 1;
+
+      if (openOpeningSet.has(r.openingId)) {
+        workedOpenOpeningIds.add(r.openingId);
+      }
+
+      const srcKey = (r.resumeSource || 'Other').trim() || 'Other';
+      const srcStat = sourceMap.get(srcKey) ?? {
+        source: srcKey,
+        sourced: 0,
+        clientShared: 0,
+        offers: 0,
+        joined: 0,
+      };
+      srcStat.sourced += 1;
+
+      const isClientShared =
+        r.sharedWithClient === 'Yes' || CLIENT_PROGRESSED_STAGES.has(r.currentStage);
+      const isInternalCleared =
+        r.internalScreening === 'Screen Select' || isClientShared;
+      const isOffer =
+        Boolean(r.offerStatus && !['Declined', 'Backed Out'].includes(r.offerStatus)) ||
+        r.currentStage === 'Offer Stage' ||
+        r.currentStage === 'Joined';
+      const isJoined = r.currentStage === 'Joined' || empDojByApp.has(r.id);
+      const isRejected = r.currentStage === 'Rejected / Dropped';
+
+      if (isInternalCleared) internalClearedCount += 1;
+      if (isClientShared) {
+        clientSharedCount += 1;
+        srcStat.clientShared += 1;
+      }
+      if (isOffer) {
+        offersCount += 1;
+        srcStat.offers += 1;
+      }
+      if (isJoined) {
+        joinedAllTime += 1;
+        srcStat.joined += 1;
+      }
+      if (isRejected) rejectedCount += 1;
+      sourceMap.set(srcKey, srcStat);
+
+      const sla = computeSlaStatus({
+        currentStage: r.currentStage,
+        internalScreening: r.internalScreening,
+        clientStageStatus: r.clientStageStatus,
+        sharedWithClient: r.sharedWithClient,
+        stageEnteredAt: r.stageEnteredAt,
+        sourcedDate: r.sourcedDate,
+      });
+      if (sla.level === 'overdue') overdueSlaCount += 1;
+
+      const sourcedDk = toDateKey(r.sourcedDate) || toDateKey(r.createdAt);
+      if (sourcedDk) {
+        activeDaySet.add(sourcedDk);
+        appSourcedMap.set(r.id, sourcedDk);
+        trackEarliest(sourcedDk);
+        const mb = ensureMonth(toMonthKey(sourcedDk));
+        if (mb) mb.sourced += 1;
+      }
+
+      if (isInternalCleared) {
+        const refDk = toDateKey(r.sharedWithClientDate) || toDateKey(r.stageEnteredAt) || sourcedDk;
+        const mb = ensureMonth(toMonthKey(refDk));
+        if (mb) mb.internalPassed += 1;
+      }
+
+      if (isClientShared) {
+        const shareDk = toDateKey(r.sharedWithClientDate) || toDateKey(r.stageEnteredAt) || sourcedDk;
+        const mb = ensureMonth(toMonthKey(shareDk));
+        if (mb) mb.clientShared += 1;
+        const dShare = diffDaysBetween(sourcedDk, toDateKey(r.sharedWithClientDate));
+        if (dShare !== null) daysToShareArr.push(dShare);
+      }
+
+      if (isOffer) {
+        const offerDk =
+          toDateKey(r.offerReleasedDate) || toDateKey(r.offerUpdatedAt) || sourcedDk;
+        const mb = ensureMonth(toMonthKey(offerDk));
+        if (mb) mb.offers += 1;
+        const dOffer = diffDaysBetween(sourcedDk, toDateKey(r.offerReleasedDate));
+        if (dOffer !== null) daysToOfferArr.push(dOffer);
+      }
+
+      if (isJoined) {
+        const joinDk = empDojByApp.get(r.id) || toDateKey(r.actualDoj) || toDateKey(r.expectedDoj) || sourcedDk;
+        const mb = ensureMonth(toMonthKey(joinDk));
+        if (mb) mb.joined += 1;
+      }
+
+      if (isRejected) {
+        const rejDk = toDateKey(r.stageEnteredAt) || sourcedDk;
+        const mb = ensureMonth(toMonthKey(rejDk));
+        if (mb) mb.rejected += 1;
+      }
+
+      if (isAllScope) {
+        const rec = recruiterMap.get(r.ownerName) ?? {
+          recruiter: r.ownerName,
+          total: 0,
+          clientShared: 0,
+          offers: 0,
+          joined: 0,
+        };
+        rec.total += 1;
+        if (isClientShared) rec.clientShared += 1;
+        if (isOffer) rec.offers += 1;
+        if (isJoined) rec.joined += 1;
+        recruiterMap.set(r.ownerName, rec);
+      }
+    }
+
+    let clientInterviewsConducted = 0;
+    for (const rd of roundRows) {
+      const rDk = toDateKey(rd.scheduledAt) || toDateKey(rd.createdAt);
+      if (rDk) {
+        activeDaySet.add(rDk);
+        trackEarliest(rDk);
+      }
+      if (rd.roundType !== 'Internal') {
+        clientInterviewsConducted += 1;
+      }
+      const mb = ensureMonth(toMonthKey(rDk));
+      if (mb) mb.interviews += 1;
+    }
+
+    const sortedActiveDays = [...activeDaySet].sort();
+    const earliestDate: string | null = sortedActiveDays[0] ?? null;
+    const userCreatedDk = toDateKey(currentUser.createdAt) || todayIso();
+    const day1Date =
+      earliestDate && earliestDate < userCreatedDk
+        ? earliestDate
+        : isAllScope && earliestDate
+          ? earliestDate
+          : userCreatedDk;
+    const todayKey = todayIso();
+    const tenureDays = Math.max(1, (diffDaysBetween(day1Date, todayKey) ?? 0) + 1);
+    const tenureWeeks = Math.max(1, tenureDays / 7);
+
+    // Build continuous month-by-month series from Day 1 month (capped to last 24 months) through current month
+    const currentMonthKey = todayKey.slice(0, 7);
+    const day1MonthKey = (day1Date || currentMonthKey).slice(0, 7);
+    const monthKeys: string[] = [];
+    {
+      const [sy, sm] = day1MonthKey.split('-').map(Number);
+      const [ey, em] = currentMonthKey.split('-').map(Number);
+      let curY = sy || ey;
+      let curM = sm || em;
+      while (curY < ey || (curY === ey && curM <= em)) {
+        monthKeys.push(`${curY}-${String(curM).padStart(2, '0')}`);
+        curM += 1;
+        if (curM > 12) {
+          curM = 1;
+          curY += 1;
+        }
+      }
+    }
+    const visibleMonthKeys = monthKeys.length > 24 ? monthKeys.slice(-24) : monthKeys;
+
+    const monthlyPerformance = visibleMonthKeys.map((mk, idx) => {
+      const cur = monthlyBuckets.get(mk) ?? {
+        sourced: 0,
+        internalPassed: 0,
+        clientShared: 0,
+        interviews: 0,
+        offers: 0,
+        joined: 0,
+        rejected: 0,
+      };
+      const prevKey = idx > 0 ? visibleMonthKeys[idx - 1] : null;
+      const prevSourced = prevKey ? (monthlyBuckets.get(prevKey)?.sourced ?? 0) : null;
+      const momSourcedDeltaPct =
+        prevSourced === null
+          ? null
+          : prevSourced === 0
+            ? cur.sourced > 0
+              ? 100
+              : 0
+            : Number((((cur.sourced - prevSourced) / prevSourced) * 100).toFixed(1));
+
+      return {
+        month: mk,
+        label: formatMonthLabel(mk),
+        sourced: cur.sourced,
+        internalPassed: cur.internalPassed,
+        clientShared: cur.clientShared,
+        interviews: cur.interviews,
+        offers: cur.offers,
+        joined: cur.joined,
+        rejected: cur.rejected,
+        momSourcedDeltaPct,
+        momConversionPct: pct(cur.clientShared, cur.sourced),
+      };
+    });
+
+    const bestMonthRaw = monthlyPerformance.reduce<(typeof monthlyPerformance)[number] | null>(
+      (best, m) => {
+        if (m.sourced === 0 && m.joined === 0) return best;
+        if (!best) return m;
+        if (m.joined !== best.joined) return m.joined > best.joined ? m : best;
+        return m.sourced > best.sourced ? m : best;
+      },
+      null,
+    );
+
+    const currentMonthPoint =
+      monthlyPerformance[monthlyPerformance.length - 1] ?? {
+        month: currentMonthKey,
+        label: formatMonthLabel(currentMonthKey),
+        sourced: 0,
+        internalPassed: 0,
+        clientShared: 0,
+        interviews: 0,
+        offers: 0,
+        joined: 0,
+        rejected: 0,
+        momSourcedDeltaPct: null,
+        momConversionPct: 0,
+      };
+    const previousMonthPoint =
+      monthlyPerformance.length >= 2
+        ? monthlyPerformance[monthlyPerformance.length - 2]
+        : null;
+
+    const avgOf = (nums: number[]): number | null =>
+      nums.length > 0
+        ? Number((nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(1))
+        : null;
+
+    const upcomingDojs = appRows
+      .filter((r) => r.expectedDoj && r.currentStage === 'Offer Stage')
+      .sort((a, b) => (a.expectedDoj || '').localeCompare(b.expectedDoj || ''))
+      .slice(0, 6);
+
+    const sourceEffectiveness = [...sourceMap.values()]
+      .map((s) => ({
+        ...s,
+        conversionPct: pct(s.clientShared, s.sourced),
+      }))
+      .sort((a, b) => b.sourced - a.sourced);
+
     res.json({
       role: currentUser.role,
+      dataScope: isAllScope ? 'all' : 'own',
+      profileName: currentUser.fullName,
+      memberSince: day1Date,
+      firstActivityDate: earliestActivityDate,
+      tenureDays,
+      activeDaysCount: activeDaySet.size,
+      bestMonth: bestMonthRaw
+        ? {
+            month: bestMonthRaw.month,
+            label: bestMonthRaw.label,
+            sourced: bestMonthRaw.sourced,
+            joined: bestMonthRaw.joined,
+          }
+        : null,
       totals: {
         totalCandidates: appRows.length,
-        activeOpenings: openOpenings.filter((o) => o.status === 'Open').length,
+        activeOpenings: isAllScope
+          ? openOpenings.filter((o) => o.status === 'Open').length
+          : workedOpenOpeningIds.size,
         inClientRounds:
           (stageCounts['Shared with Client'] ?? 0) + (stageCounts['Client Interview'] ?? 0),
         pendingOffers: stageCounts['Offer Stage'] ?? 0,
@@ -288,11 +680,49 @@ app.get('/api/dashboard', requireAuth, async (req: AuthRequest, res: Response) =
         exitedCount: empRows.filter((e) => e.status === 'Exited').length,
         servingNoticeCount: empRows.filter((e) => e.status === 'Serving Notice').length,
       },
+      productivity: {
+        avgSourcedPerWeek: Number((appRows.length / tenureWeeks).toFixed(1)),
+        avgSourcedPerActiveDay:
+          activeDaySet.size > 0
+            ? Number((appRows.length / activeDaySet.size).toFixed(1))
+            : 0,
+        internalClearedCount,
+        clientSharedCount,
+        clientInterviewsConducted,
+        offersCount,
+        joinedAllTime,
+        rejectedCount,
+        overdueSlaCount,
+        avgDaysToClientShare: avgOf(daysToShareArr),
+        avgDaysToOffer: avgOf(daysToOfferArr),
+      },
+      conversionRates: {
+        sourcedToInternalPct: pct(internalClearedCount, appRows.length),
+        internalToClientPct: pct(clientSharedCount, internalClearedCount),
+        clientToOfferPct: pct(offersCount, clientSharedCount),
+        offerToJoinPct: pct(joinedAllTime, offersCount),
+        overallHireRatePct: pct(joinedAllTime, appRows.length),
+      },
+      monthlyPerformance,
+      currentMonthVsLast: {
+        current: currentMonthPoint,
+        previous: previousMonthPoint,
+        deltas: {
+          sourced: currentMonthPoint.sourced - (previousMonthPoint?.sourced ?? 0),
+          clientShared: currentMonthPoint.clientShared - (previousMonthPoint?.clientShared ?? 0),
+          interviews: currentMonthPoint.interviews - (previousMonthPoint?.interviews ?? 0),
+          offers: currentMonthPoint.offers - (previousMonthPoint?.offers ?? 0),
+          joined: currentMonthPoint.joined - (previousMonthPoint?.joined ?? 0),
+        },
+      },
+      sourceEffectiveness,
       stageCounts,
       clientBreakdown: Object.entries(clientCounts)
         .map(([client, count]) => ({ client, count }))
         .sort((a, b) => b.count - a.count),
-      recruiterSummary: [...recruiterMap.values()].sort((a, b) => b.total - a.total),
+      recruiterSummary: isAllScope
+        ? [...recruiterMap.values()].sort((a, b) => b.total - a.total)
+        : [],
       upcomingDojs,
       recentLogs,
     });
@@ -305,6 +735,8 @@ app.get('/api/dashboard', requireAuth, async (req: AuthRequest, res: Response) =
 app.get('/api/duplicates/check', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const currentUser = await resolveCurrentUser(req);
+    const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
+    assertPerm(perms, 'duplicates', 'view');
     const phone = typeof req.query.phone === 'string' ? req.query.phone : '';
     const email = typeof req.query.email === 'string' ? req.query.email : '';
     const excludeCandidateId =
@@ -316,7 +748,7 @@ app.get('/api/duplicates/check', requireAuth, async (req: AuthRequest, res: Resp
       phone,
       email,
       currentUserId: currentUser.id,
-      isAdmin: currentUser.role === 'admin',
+      isAdmin: perms.candidates.dataScope === 'all',
       excludeCandidateId,
     });
 
@@ -327,8 +759,9 @@ app.get('/api/duplicates/check', requireAuth, async (req: AuthRequest, res: Resp
 });
 
 // 5. Clients & Openings
-app.get('/api/clients', requireAuth, async (_req: AuthRequest, res: Response) => {
+app.get('/api/clients', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
+    await resolveCurrentUser(req);
     const rows = await db.select().from(clients).orderBy(clients.name);
     res.json({ clients: rows });
   } catch (error) {
@@ -344,7 +777,9 @@ const clientSchema = z.object({
 
 app.post('/api/clients', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
-    await resolveCurrentUser(req);
+    const currentUser = await resolveCurrentUser(req);
+    const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
+    assertPerm(perms, 'openings', 'edit');
     const body = clientSchema.parse(req.body);
     const [created] = await db
       .insert(clients)
@@ -368,6 +803,9 @@ app.post('/api/clients', requireAuth, async (req: AuthRequest, res: Response) =>
 app.get('/api/openings', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const currentUser = await resolveCurrentUser(req);
+    const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
+    assertPerm(perms, 'openings', 'view');
+    const isAllCandScope = perms.candidates.dataScope === 'all';
     const rows = await db
       .select({
         id: openings.id,
@@ -395,7 +833,7 @@ app.get('/api/openings', requireAuth, async (req: AuthRequest, res: Response) =>
         currentStage: applications.currentStage,
       })
       .from(applications)
-      .where(currentUser.role === 'admin' ? undefined : eq(applications.ownerUserId, currentUser.id));
+      .where(isAllCandScope ? undefined : eq(applications.ownerUserId, currentUser.id));
 
     const stats = new Map<number, { count: number; joined: number }>();
     for (const a of appRows) {
@@ -433,6 +871,8 @@ const openingSchema = z.object({
 app.post('/api/openings', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const currentUser = await resolveCurrentUser(req);
+    const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
+    assertPerm(perms, 'openings', 'edit');
     const body = openingSchema.parse(req.body);
     const [created] = await db
       .insert(openings)
@@ -467,6 +907,8 @@ app.post('/api/openings', requireAuth, async (req: AuthRequest, res: Response) =
 app.patch('/api/openings/:id', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const currentUser = await resolveCurrentUser(req);
+    const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
+    assertPerm(perms, 'openings', 'edit');
     const id = parsePositiveId(req.params.id);
     const body = openingSchema.partial().parse(req.body);
     const [updated] = await db
@@ -697,6 +1139,8 @@ app.get('/api/applications', requireAuth, async (req: AuthRequest, res: Response
 app.get('/api/applications/:id', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const currentUser = await resolveCurrentUser(req);
+    const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
+    assertPerm(perms, 'candidates', 'view');
     const id = parsePositiveId(req.params.id);
 
     const rows = await db
@@ -765,7 +1209,7 @@ app.get('/api/applications/:id', requireAuth, async (req: AuthRequest, res: Resp
 
     const record = rows[0];
     if (!record) throw new HttpError(404, 'Candidate record not found.');
-    if (currentUser.role !== 'admin' && record.ownerUserId !== currentUser.id) {
+    if (perms.candidates.dataScope !== 'all' && record.ownerUserId !== currentUser.id) {
       throw new HttpError(403, 'You can only view candidates owned by you.');
     }
 
@@ -885,6 +1329,9 @@ const createApplicationSchema = z.object({
 app.post('/api/applications', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const currentUser = await resolveCurrentUser(req);
+    const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
+    assertPerm(perms, 'candidates', 'edit');
+    const isAllCandScope = perms.candidates.dataScope === 'all';
     const body = createApplicationSchema.parse(req.body);
 
     const phoneNorm = normalizePhone(body.primaryPhone);
@@ -901,7 +1348,7 @@ app.post('/api/applications', requireAuth, async (req: AuthRequest, res: Respons
         .where(eq(candidates.id, body.reuseOwnCandidateId))
         .limit(1);
       if (!existing) throw new HttpError(404, 'Candidate not found.');
-      if (currentUser.role !== 'admin' && existing.ownerUserId !== currentUser.id) {
+      if (!isAllCandScope && existing.ownerUserId !== currentUser.id) {
         throw new HttpError(403, 'This candidate belongs to another recruiter.');
       }
       // Enforce unique (candidateId, openingId)
@@ -922,11 +1369,11 @@ app.post('/api/applications', requireAuth, async (req: AuthRequest, res: Respons
         phone: body.primaryPhone,
         email: body.email ?? undefined,
         currentUserId: currentUser.id,
-        isAdmin: currentUser.role === 'admin',
+        isAdmin: isAllCandScope,
       });
       if (dupes.length > 0) {
         const match = dupes[0];
-        const canReuse = match.isOwnRecord || currentUser.role === 'admin';
+        const canReuse = match.isOwnRecord || isAllCandScope;
         const alreadyInOpening = (match.existingOpeningIds || []).includes(body.openingId);
         if (alreadyInOpening) {
           res.status(409).json({
@@ -1061,6 +1508,9 @@ app.post('/api/applications', requireAuth, async (req: AuthRequest, res: Respons
 app.patch('/api/applications/:id', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const currentUser = await resolveCurrentUser(req);
+    const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
+    assertPerm(perms, 'candidates', 'edit');
+    const isAllCandScope = perms.candidates.dataScope === 'all';
     const id = parsePositiveId(req.params.id);
 
     const [existingApp] = await db
@@ -1069,7 +1519,7 @@ app.patch('/api/applications/:id', requireAuth, async (req: AuthRequest, res: Re
       .where(eq(applications.id, id))
       .limit(1);
     if (!existingApp) throw new HttpError(404, 'Application not found.');
-    if (currentUser.role !== 'admin' && existingApp.ownerUserId !== currentUser.id) {
+    if (!isAllCandScope && existingApp.ownerUserId !== currentUser.id) {
       throw new HttpError(403, 'You can only edit candidates owned by you.');
     }
 
@@ -1092,7 +1542,7 @@ app.patch('/api/applications/:id', requireAuth, async (req: AuthRequest, res: Re
         phone: body.primaryPhone ?? existingCand.primaryPhone,
         email: body.email !== undefined ? body.email ?? undefined : existingCand.email ?? undefined,
         currentUserId: currentUser.id,
-        isAdmin: currentUser.role === 'admin',
+        isAdmin: isAllCandScope,
         excludeCandidateId: existingCand.id,
       });
       if (dupes.length > 0) {
@@ -1278,6 +1728,8 @@ app.patch('/api/applications/:id', requireAuth, async (req: AuthRequest, res: Re
 app.delete('/api/applications/:id', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const currentUser = await resolveCurrentUser(req);
+    const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
+    assertPerm(perms, 'candidates', 'delete');
     const id = parsePositiveId(req.params.id);
     const [existingApp] = await db
       .select()
@@ -1285,7 +1737,7 @@ app.delete('/api/applications/:id', requireAuth, async (req: AuthRequest, res: R
       .where(eq(applications.id, id))
       .limit(1);
     if (!existingApp) throw new HttpError(404, 'Application not found.');
-    if (currentUser.role !== 'admin' && existingApp.ownerUserId !== currentUser.id) {
+    if (perms.candidates.dataScope !== 'all' && existingApp.ownerUserId !== currentUser.id) {
       throw new HttpError(403, 'You can only delete candidates owned by you.');
     }
     const [emp] = await db
@@ -1316,6 +1768,10 @@ const roundSchema = z.object({
 app.post('/api/applications/:id/rounds', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const currentUser = await resolveCurrentUser(req);
+    const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
+    const body = roundSchema.parse(req.body);
+    const roundMod = body.roundType === 'Internal' ? 'internal_interviews' : 'client_interviews';
+    assertPerm(perms, roundMod, 'edit');
     const id = parsePositiveId(req.params.id);
     const [existingApp] = await db
       .select()
@@ -1323,11 +1779,9 @@ app.post('/api/applications/:id/rounds', requireAuth, async (req: AuthRequest, r
       .where(eq(applications.id, id))
       .limit(1);
     if (!existingApp) throw new HttpError(404, 'Application not found.');
-    if (currentUser.role !== 'admin' && existingApp.ownerUserId !== currentUser.id) {
+    if (perms[roundMod].dataScope !== 'all' && existingApp.ownerUserId !== currentUser.id) {
       throw new HttpError(403, 'Not authorized for this candidate.');
     }
-
-    const body = roundSchema.parse(req.body);
     const [round] = await db
       .insert(interviewRounds)
       .values({
@@ -1413,6 +1867,7 @@ app.post('/api/applications/:id/rounds', requireAuth, async (req: AuthRequest, r
 app.delete('/api/rounds/:id', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const currentUser = await resolveCurrentUser(req);
+    const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
     const id = parsePositiveId(req.params.id);
     const [round] = await db
       .select()
@@ -1420,13 +1875,15 @@ app.delete('/api/rounds/:id', requireAuth, async (req: AuthRequest, res: Respons
       .where(eq(interviewRounds.id, id))
       .limit(1);
     if (!round) throw new HttpError(404, 'Interview round not found.');
+    const roundMod = round.roundType === 'Internal' ? 'internal_interviews' : 'client_interviews';
+    assertPerm(perms, roundMod, 'edit');
     const [appRow] = await db
       .select()
       .from(applications)
       .where(eq(applications.id, round.applicationId))
       .limit(1);
     if (!appRow) throw new HttpError(404, 'Application not found.');
-    if (currentUser.role !== 'admin' && appRow.ownerUserId !== currentUser.id) {
+    if (perms[roundMod].dataScope !== 'all' && appRow.ownerUserId !== currentUser.id) {
       throw new HttpError(403, 'Not authorized.');
     }
     await db.delete(interviewRounds).where(eq(interviewRounds.id, id));
@@ -1527,6 +1984,8 @@ const offerSchema = z.object({
 app.put('/api/applications/:id/offer', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const currentUser = await resolveCurrentUser(req);
+    const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
+    assertPerm(perms, 'offers', 'edit');
     const id = parsePositiveId(req.params.id);
     const [existingApp] = await db
       .select()
@@ -1534,7 +1993,7 @@ app.put('/api/applications/:id/offer', requireAuth, async (req: AuthRequest, res
       .where(eq(applications.id, id))
       .limit(1);
     if (!existingApp) throw new HttpError(404, 'Application not found.');
-    if (currentUser.role !== 'admin' && existingApp.ownerUserId !== currentUser.id) {
+    if (perms.offers.dataScope !== 'all' && existingApp.ownerUserId !== currentUser.id) {
       throw new HttpError(403, 'Not authorized.');
     }
 
@@ -1624,6 +2083,8 @@ const markJoinedSchema = z.object({
 app.post('/api/applications/:id/mark-joined', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const currentUser = await resolveCurrentUser(req);
+    const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
+    assertPerm(perms, 'offers', 'edit');
     const id = parsePositiveId(req.params.id);
     const body = markJoinedSchema.parse(req.body);
     const doj = parseSafeDate(body.doj);
@@ -1635,7 +2096,7 @@ app.post('/api/applications/:id/mark-joined', requireAuth, async (req: AuthReque
       .where(eq(applications.id, id))
       .limit(1);
     if (!existingApp) throw new HttpError(404, 'Application not found.');
-    if (currentUser.role !== 'admin' && existingApp.ownerUserId !== currentUser.id) {
+    if (perms.offers.dataScope !== 'all' && existingApp.ownerUserId !== currentUser.id) {
       throw new HttpError(403, 'Not authorized.');
     }
 
@@ -1832,12 +2293,14 @@ const exitSchema = z.object({
 app.post('/api/employees/:id/exit', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const currentUser = await resolveCurrentUser(req);
+    const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
+    assertPerm(perms, 'exits', 'edit');
     const empId = parsePositiveId(req.params.id);
     const body = exitSchema.parse(req.body);
 
     const [emp] = await db.select().from(employees).where(eq(employees.id, empId)).limit(1);
     if (!emp) throw new HttpError(404, 'Employee not found.');
-    if (currentUser.role !== 'admin' && emp.recruiterUserId !== currentUser.id) {
+    if (perms.exits.dataScope !== 'all' && emp.recruiterUserId !== currentUser.id) {
       throw new HttpError(403, 'Not authorized.');
     }
 
@@ -1925,6 +2388,8 @@ app.post('/api/employees/:id/exit', requireAuth, async (req: AuthRequest, res: R
 app.patch('/api/exits/:id', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const currentUser = await resolveCurrentUser(req);
+    const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
+    assertPerm(perms, 'exits', 'edit');
     const exitId = parsePositiveId(req.params.id);
     const body = exitSchema.partial().parse(req.body);
 
@@ -1936,7 +2401,7 @@ app.patch('/api/exits/:id', requireAuth, async (req: AuthRequest, res: Response)
       .where(eq(employees.id, existing.employeeId))
       .limit(1);
     if (!emp) throw new HttpError(404, 'Employee not found.');
-    if (currentUser.role !== 'admin' && emp.recruiterUserId !== currentUser.id) {
+    if (perms.exits.dataScope !== 'all' && emp.recruiterUserId !== currentUser.id) {
       throw new HttpError(403, 'Not authorized.');
     }
 
@@ -1996,6 +2461,8 @@ app.post(
   async (req: AuthRequest, res: Response) => {
     try {
       const currentUser = await resolveCurrentUser(req);
+      const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
+      assertPerm(perms, 'exits', 'edit');
       const exitId = parsePositiveId(req.params.id);
       const [exitRow] = await db.select().from(exits).where(eq(exits.id, exitId)).limit(1);
       if (!exitRow) throw new HttpError(404, 'Exit record not found.');
@@ -2009,7 +2476,7 @@ app.post(
         .where(eq(employees.id, exitRow.employeeId))
         .limit(1);
       if (!emp) throw new HttpError(404, 'Employee not found.');
-      if (currentUser.role !== 'admin' && emp.recruiterUserId !== currentUser.id) {
+      if (perms.exits.dataScope !== 'all' && emp.recruiterUserId !== currentUser.id) {
         throw new HttpError(403, 'Not authorized.');
       }
       const [cand] = await db
@@ -2110,6 +2577,8 @@ const importRowSchema = z.object({
 app.post('/api/import/csv', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const currentUser = await resolveCurrentUser(req);
+    const perms = await getUserEffectivePermissions(currentUser.id, currentUser.role);
+    assertPerm(perms, 'import', 'edit');
     const parsed = z.object({ rows: z.array(importRowSchema).min(1).max(500) }).parse(req.body);
 
     const existingClients = await db.select().from(clients);

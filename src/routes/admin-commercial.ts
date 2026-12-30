@@ -229,6 +229,18 @@ export function registerAdminAndCommercialRoutes(app: Express): void {
         }
       }
 
+      // Last-admin safeguard: ensure at least one active admin remains
+      if (target.role === 'admin' && targetPreset !== 'admin') {
+        const allAdmins = await db
+          .select({ id: users.id, isActive: users.isActive })
+          .from(users)
+          .where(eq(users.role, 'admin'));
+        const otherActiveAdmins = allAdmins.filter((a) => a.id !== target.id && a.isActive);
+        if (otherActiveAdmins.length === 0) {
+          throw new HttpError(400, 'At least one active Admin account must remain in the system.');
+        }
+      }
+
       await db
         .update(users)
         .set({ role: targetPreset, updatedAt: new Date() })
@@ -288,6 +300,20 @@ export function registerAdminAndCommercialRoutes(app: Express): void {
 
       if (targetId === ctx.user.id && !body.isActive) {
         throw new HttpError(400, 'You cannot deactivate your own account.');
+      }
+
+      if (!body.isActive) {
+        const [target] = await db.select().from(users).where(eq(users.id, targetId)).limit(1);
+        if (target?.role === 'admin' && target.isActive) {
+          const allAdmins = await db
+            .select({ id: users.id, isActive: users.isActive })
+            .from(users)
+            .where(eq(users.role, 'admin'));
+          const otherActiveAdmins = allAdmins.filter((a) => a.id !== targetId && a.isActive);
+          if (otherActiveAdmins.length === 0) {
+            throw new HttpError(400, 'You cannot deactivate the last active Admin account.');
+          }
+        }
       }
 
       const [updated] = await db

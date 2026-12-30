@@ -197,8 +197,34 @@ export interface ExitItem {
   employeeStatus: string;
 }
 
+export interface MonthlyPerformancePoint {
+  month: string;
+  label: string;
+  sourced: number;
+  internalPassed: number;
+  clientShared: number;
+  interviews: number;
+  offers: number;
+  joined: number;
+  rejected: number;
+  momSourcedDeltaPct: number | null;
+  momConversionPct: number;
+}
+
 export interface DashboardData {
-  role: 'admin' | 'recruiter';
+  role: 'admin' | 'commercial' | 'recruiting_lead' | 'recruiter' | 'viewer';
+  dataScope: 'all' | 'own';
+  profileName: string;
+  memberSince: string;
+  firstActivityDate: string | null;
+  tenureDays: number;
+  activeDaysCount: number;
+  bestMonth: {
+    month: string;
+    label: string;
+    sourced: number;
+    joined: number;
+  } | null;
   totals: {
     totalCandidates: number;
     activeOpenings: number;
@@ -208,6 +234,46 @@ export interface DashboardData {
     exitedCount: number;
     servingNoticeCount: number;
   };
+  productivity: {
+    avgSourcedPerWeek: number;
+    avgSourcedPerActiveDay: number;
+    internalClearedCount: number;
+    clientSharedCount: number;
+    clientInterviewsConducted: number;
+    offersCount: number;
+    joinedAllTime: number;
+    rejectedCount: number;
+    overdueSlaCount: number;
+    avgDaysToClientShare: number | null;
+    avgDaysToOffer: number | null;
+  };
+  conversionRates: {
+    sourcedToInternalPct: number;
+    internalToClientPct: number;
+    clientToOfferPct: number;
+    offerToJoinPct: number;
+    overallHireRatePct: number;
+  };
+  monthlyPerformance: MonthlyPerformancePoint[];
+  currentMonthVsLast: {
+    current: MonthlyPerformancePoint;
+    previous: MonthlyPerformancePoint | null;
+    deltas: {
+      sourced: number;
+      clientShared: number;
+      interviews: number;
+      offers: number;
+      joined: number;
+    };
+  };
+  sourceEffectiveness: Array<{
+    source: string;
+    sourced: number;
+    clientShared: number;
+    offers: number;
+    joined: number;
+    conversionPct: number;
+  }>;
   stageCounts: Record<string, number>;
   clientBreakdown: Array<{ client: string; count: number }>;
   recruiterSummary: Array<{

@@ -29,13 +29,22 @@ export class HttpError extends Error {
   }
 }
 
-function getAdminEmails(): Set<string> {
+function getBootstrapAdminEmails(): Set<string> {
   const configured = (process.env['INITIAL_ADMIN_EMAIL'] || '')
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
-  configured.push('hr.pankaj.dhankhar@gmail.com');
   return new Set(configured);
+}
+
+async function hasExistingActiveAdmin(): Promise<boolean> {
+  const res = await db
+    .select({ cnt: sql<number>`count(*)::int` })
+    .from(users)
+    .where(
+      sql`${users.uid} not like 'demo-%' AND ${users.role} = 'admin' AND ${users.isActive} = true`,
+    );
+  return (res[0]?.cnt ?? 0) > 0;
 }
 
 export async function getOrCreateUser(uid: string, emailRaw: string, displayName?: string) {
@@ -52,13 +61,13 @@ export async function getOrCreateUser(uid: string, emailRaw: string, displayName
     const existing = await db.select().from(users).where(eq(users.uid, uid)).limit(1);
     if (existing.length > 0) {
       const u = existing[0];
-      const shouldUpgradeAdmin = getAdminEmails().has(email) && u.role !== 'admin';
-      if (shouldUpgradeAdmin || u.email !== email) {
+      // Never auto-promote an existing user back to admin.
+      // Admin Panel / DB role is the single source of truth.
+      if (email && u.email !== email) {
         const [updated] = await db
           .update(users)
           .set({
             email,
-            role: shouldUpgradeAdmin ? 'admin' : u.role,
             updatedAt: new Date(),
           })
           .where(eq(users.id, u.id))
@@ -72,22 +81,30 @@ export async function getOrCreateUser(uid: string, emailRaw: string, displayName
     const byEmail = await db.select().from(users).where(eq(users.email, email)).limit(1);
     if (byEmail.length > 0) {
       const u = byEmail[0];
-      const role = getAdminEmails().has(email) ? 'admin' : u.role;
       const [updated] = await db
         .update(users)
-        .set({ uid, fullName: u.fullName || fullName, role, updatedAt: new Date() })
+        .set({ uid, fullName: u.fullName || fullName, updatedAt: new Date() })
         .where(eq(users.id, u.id))
         .returning();
-      return updated;
+      await consumePendingInviteIfExists(updated.id, email);
+      const [reloaded] = await db.select().from(users).where(eq(users.id, updated.id)).limit(1);
+      return reloaded ?? updated;
     }
 
-    // First real (non-demo) user or configured admin email becomes admin
+    // First-time user signup:
+    // 1. Always start as 'recruiter' unless NO real active admin exists yet AND
+    //    either this is the very first real user or matches INITIAL_ADMIN_EMAIL.
+    // 2. If a pending Admin invite exists for this email, consumePendingInviteIfExists
+    //    applies the exact invited role & permission overrides (overriding defaults).
     const countRes = await db
       .select({ cnt: sql<number>`count(*)::int` })
       .from(users)
       .where(sql`${users.uid} not like 'demo-%'`);
     const isFirstRealUser = (countRes[0]?.cnt ?? 0) === 0;
-    const role = getAdminEmails().has(email) || isFirstRealUser ? 'admin' : 'recruiter';
+    const adminExists = isFirstRealUser ? false : await hasExistingActiveAdmin();
+    const shouldBootstrapAdmin =
+      !adminExists && (isFirstRealUser || getBootstrapAdminEmails().has(email));
+    const role = shouldBootstrapAdmin ? 'admin' : 'recruiter';
 
     const [created] = await db
       .insert(users)

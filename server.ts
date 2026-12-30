@@ -38,8 +38,10 @@ import {
   computeSlaStatus,
   csvEscape,
   deriveCanonicalStage,
+  isActiveOpeningStatus,
   normalizeEmail,
   normalizePhone,
+  OPENING_STATUS_OPTIONS,
   parseSafeDate,
   parseSafeNumber,
   sanitizeSkillTypo,
@@ -341,7 +343,7 @@ app.get('/api/dashboard', requireAuth, async (req: AuthRequest, res: Response) =
 
     const workedOpenOpeningIds = new Set<number>();
     const openOpeningSet = new Set(
-      openOpenings.filter((o) => o.status === 'Open').map((o) => o.id),
+      openOpenings.filter((o) => isActiveOpeningStatus(o.status)).map((o) => o.id),
     );
 
     const activeDaySet = new Set<string>();
@@ -672,7 +674,7 @@ app.get('/api/dashboard', requireAuth, async (req: AuthRequest, res: Response) =
       totals: {
         totalCandidates: appRows.length,
         activeOpenings: isAllScope
-          ? openOpenings.filter((o) => o.status === 'Open').length
+          ? openOpenings.filter((o) => isActiveOpeningStatus(o.status)).length
           : workedOpenOpeningIds.size,
         inClientRounds:
           (stageCounts['Shared with Client'] ?? 0) + (stageCounts['Client Interview'] ?? 0),
@@ -811,22 +813,41 @@ app.get('/api/openings', requireAuth, async (req: AuthRequest, res: Response) =>
     const rows = await db
       .select({
         id: openings.id,
+        serialNo: openings.serialNo,
         clientId: openings.clientId,
         clientName: clients.name,
         profileName: openings.profileName,
         hiringManager: openings.hiringManager,
+        profileCategory: openings.profileCategory,
+        hiringReason: openings.hiringReason,
+        difficultyLevel: openings.difficultyLevel,
         requiredSkills: openings.requiredSkills,
+        mustHaveSkills: openings.mustHaveSkills,
+        softwareVersions: openings.softwareVersions,
+        keywords: openings.keywords,
+        positionLocation: openings.positionLocation,
+        workLocation: openings.workLocation,
         jobLocation: openings.jobLocation,
         workMode: openings.workMode,
+        experienceBand: openings.experienceBand,
+        budgetText: openings.budgetText,
         headcount: openings.headcount,
         budgetMaxLpa: openings.budgetMaxLpa,
+        requestDate: openings.requestDate,
+        closingDate: openings.closingDate,
+        statusChangeDate: openings.statusChangeDate,
+        jdLink: openings.jdLink,
+        interviewQuestionsLink: openings.interviewQuestionsLink,
+        clientDiscussionLink: openings.clientDiscussionLink,
+        mailFormatLink: openings.mailFormatLink,
+        sampleResumes: openings.sampleResumes,
         status: openings.status,
         replacementForEmployeeId: openings.replacementForEmployeeId,
         createdAt: openings.createdAt,
       })
       .from(openings)
       .innerJoin(clients, eq(openings.clientId, clients.id))
-      .orderBy(desc(openings.createdAt));
+      .orderBy(sql`${openings.serialNo} ASC NULLS LAST`, desc(openings.createdAt));
 
     const appRows = await db
       .select({
@@ -858,17 +879,48 @@ app.get('/api/openings', requireAuth, async (req: AuthRequest, res: Response) =>
   }
 });
 
+const allowedOpeningStatuses = new Set<string>([...OPENING_STATUS_OPTIONS, 'Open', 'Filled']);
+
 const openingSchema = z.object({
+  serialNo: z.union([z.number().int().positive(), z.string()]).optional().nullable(),
   clientId: z.number().int().positive(),
-  profileName: z.string().trim().min(1, 'Profile name is required.').max(180),
-  hiringManager: z.string().trim().max(120).optional().nullable(),
-  requiredSkills: z.string().trim().max(500).optional().nullable(),
-  jobLocation: z.string().trim().max(140).optional().nullable(),
+  profileName: z.string().trim().min(1, 'Profile name is required.').max(220),
+  hiringManager: z.string().trim().max(160).optional().nullable(),
+  profileCategory: z.string().trim().max(120).optional().nullable(),
+  hiringReason: z.string().trim().max(80).optional().nullable(),
+  difficultyLevel: z.string().trim().max(60).optional().nullable(),
+  requiredSkills: z.string().trim().max(2000).optional().nullable(),
+  mustHaveSkills: z.string().trim().max(2000).optional().nullable(),
+  softwareVersions: z.string().trim().max(1000).optional().nullable(),
+  keywords: z.string().trim().max(1000).optional().nullable(),
+  positionLocation: z.string().trim().max(200).optional().nullable(),
+  workLocation: z.string().trim().max(200).optional().nullable(),
+  jobLocation: z.string().trim().max(200).optional().nullable(),
   workMode: z.string().trim().max(40).optional().nullable(),
+  experienceBand: z.string().trim().max(120).optional().nullable(),
+  budgetText: z.string().trim().max(400).optional().nullable(),
   headcount: z.number().int().min(1).max(200).optional(),
   budgetMaxLpa: z.union([z.number(), z.string()]).optional().nullable(),
-  status: z.enum(['Open', 'On Hold', 'Closed', 'Filled']).optional(),
+  requestDate: z.string().trim().max(80).optional().nullable(),
+  closingDate: z.string().trim().max(80).optional().nullable(),
+  statusChangeDate: z.string().trim().max(120).optional().nullable(),
+  jdLink: z.string().trim().max(1000).optional().nullable(),
+  interviewQuestionsLink: z.string().trim().max(2000).optional().nullable(),
+  clientDiscussionLink: z.string().trim().max(1000).optional().nullable(),
+  mailFormatLink: z.string().trim().max(1000).optional().nullable(),
+  sampleResumes: z.string().trim().max(4000).optional().nullable(),
+  status: z
+    .string()
+    .trim()
+    .refine((v) => allowedOpeningStatuses.has(v), { message: 'Invalid opening status.' })
+    .optional(),
 });
+
+function parseSerialOrNull(raw: number | string | null | undefined): number | null {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const n = typeof raw === 'number' ? raw : Number.parseInt(String(raw).trim(), 10);
+  return Number.isFinite(n) && n > 0 ? Math.trunc(n) : null;
+}
 
 app.post('/api/openings', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
@@ -879,15 +931,34 @@ app.post('/api/openings', requireAuth, async (req: AuthRequest, res: Response) =
     const [created] = await db
       .insert(openings)
       .values({
+        serialNo: parseSerialOrNull(body.serialNo),
         clientId: body.clientId,
         profileName: body.profileName,
-        hiringManager: body.hiringManager ?? null,
-        requiredSkills: body.requiredSkills ?? null,
-        jobLocation: body.jobLocation ?? null,
+        hiringManager: body.hiringManager || null,
+        profileCategory: body.profileCategory || null,
+        hiringReason: body.hiringReason || null,
+        difficultyLevel: body.difficultyLevel || null,
+        requiredSkills: body.requiredSkills || null,
+        mustHaveSkills: body.mustHaveSkills || null,
+        softwareVersions: body.softwareVersions || null,
+        keywords: body.keywords || null,
+        positionLocation: body.positionLocation || null,
+        workLocation: body.workLocation || null,
+        jobLocation: body.jobLocation || body.workLocation || body.positionLocation || null,
         workMode: body.workMode || 'Hybrid',
+        experienceBand: body.experienceBand || null,
+        budgetText: body.budgetText || null,
         headcount: body.headcount ?? 1,
         budgetMaxLpa: toDecStr(body.budgetMaxLpa),
-        status: body.status || 'Open',
+        requestDate: body.requestDate || null,
+        closingDate: body.closingDate || null,
+        statusChangeDate: body.statusChangeDate || null,
+        jdLink: body.jdLink || null,
+        interviewQuestionsLink: body.interviewQuestionsLink || null,
+        clientDiscussionLink: body.clientDiscussionLink || null,
+        mailFormatLink: body.mailFormatLink || null,
+        sampleResumes: body.sampleResumes || null,
+        status: body.status || 'Working',
         createdByUserId: currentUser.id,
       })
       .returning();
@@ -916,14 +987,33 @@ app.patch('/api/openings/:id', requireAuth, async (req: AuthRequest, res: Respon
     const [updated] = await db
       .update(openings)
       .set({
+        ...(body.serialNo !== undefined ? { serialNo: parseSerialOrNull(body.serialNo) } : {}),
         ...(body.clientId ? { clientId: body.clientId } : {}),
         ...(body.profileName ? { profileName: body.profileName } : {}),
-        ...(body.hiringManager !== undefined ? { hiringManager: body.hiringManager } : {}),
-        ...(body.requiredSkills !== undefined ? { requiredSkills: body.requiredSkills } : {}),
-        ...(body.jobLocation !== undefined ? { jobLocation: body.jobLocation } : {}),
-        ...(body.workMode !== undefined ? { workMode: body.workMode } : {}),
+        ...(body.hiringManager !== undefined ? { hiringManager: body.hiringManager || null } : {}),
+        ...(body.profileCategory !== undefined ? { profileCategory: body.profileCategory || null } : {}),
+        ...(body.hiringReason !== undefined ? { hiringReason: body.hiringReason || null } : {}),
+        ...(body.difficultyLevel !== undefined ? { difficultyLevel: body.difficultyLevel || null } : {}),
+        ...(body.requiredSkills !== undefined ? { requiredSkills: body.requiredSkills || null } : {}),
+        ...(body.mustHaveSkills !== undefined ? { mustHaveSkills: body.mustHaveSkills || null } : {}),
+        ...(body.softwareVersions !== undefined ? { softwareVersions: body.softwareVersions || null } : {}),
+        ...(body.keywords !== undefined ? { keywords: body.keywords || null } : {}),
+        ...(body.positionLocation !== undefined ? { positionLocation: body.positionLocation || null } : {}),
+        ...(body.workLocation !== undefined ? { workLocation: body.workLocation || null } : {}),
+        ...(body.jobLocation !== undefined ? { jobLocation: body.jobLocation || null } : {}),
+        ...(body.workMode !== undefined ? { workMode: body.workMode || null } : {}),
+        ...(body.experienceBand !== undefined ? { experienceBand: body.experienceBand || null } : {}),
+        ...(body.budgetText !== undefined ? { budgetText: body.budgetText || null } : {}),
         ...(body.headcount !== undefined ? { headcount: body.headcount } : {}),
         ...(body.budgetMaxLpa !== undefined ? { budgetMaxLpa: toDecStr(body.budgetMaxLpa) } : {}),
+        ...(body.requestDate !== undefined ? { requestDate: body.requestDate || null } : {}),
+        ...(body.closingDate !== undefined ? { closingDate: body.closingDate || null } : {}),
+        ...(body.statusChangeDate !== undefined ? { statusChangeDate: body.statusChangeDate || null } : {}),
+        ...(body.jdLink !== undefined ? { jdLink: body.jdLink || null } : {}),
+        ...(body.interviewQuestionsLink !== undefined ? { interviewQuestionsLink: body.interviewQuestionsLink || null } : {}),
+        ...(body.clientDiscussionLink !== undefined ? { clientDiscussionLink: body.clientDiscussionLink || null } : {}),
+        ...(body.mailFormatLink !== undefined ? { mailFormatLink: body.mailFormatLink || null } : {}),
+        ...(body.sampleResumes !== undefined ? { sampleResumes: body.sampleResumes || null } : {}),
         ...(body.status ? { status: body.status } : {}),
         updatedAt: new Date(),
       })

@@ -260,9 +260,9 @@ export function InternalInterviewTrackerView({
   const colCount = tab === 'eligible' ? 9 : 8;
 
   return (
-    <div className="space-y-4">
+    <div className="lg:h-full lg:min-h-0 flex flex-col gap-3">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="shrink-0 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-lg font-bold tracking-tight text-[#0F172A]">
             Internal Interview Tracker
@@ -313,7 +313,7 @@ export function InternalInterviewTrackerView({
       </div>
 
       {/* 3-Tab Segmented Switcher */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+      <div className="shrink-0 grid grid-cols-1 md:grid-cols-3 gap-2">
         {tabs.map((t) => {
           const active = tab === t.id;
           return (
@@ -353,7 +353,7 @@ export function InternalInterviewTrackerView({
       </div>
 
       {/* Filter & Group By Bar */}
-      <div className="bg-white border border-[#E2E8F0] rounded-lg p-3 flex flex-wrap items-center gap-2.5">
+      <div className="shrink-0 bg-white border border-[#E2E8F0] rounded-lg p-2.5 flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input
@@ -444,11 +444,11 @@ export function InternalInterviewTrackerView({
       )}
 
       {/* Table */}
-      <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="flex-1 min-h-[260px] lg:min-h-0 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden flex flex-col">
+        <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+            <thead className="sticky top-0 z-10 bg-[#F0F4F9]">
+              <tr className="border-b border-[#DDE3EA] text-[10px] font-semibold uppercase tracking-wider text-[#475569]">
                 {tab === 'eligible' && (
                   <th className="w-9 py-2.5 px-3">
                     <input

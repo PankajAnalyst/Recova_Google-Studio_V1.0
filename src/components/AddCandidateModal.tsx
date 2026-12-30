@@ -618,13 +618,13 @@ export function AddCandidateModal({
           )}
 
           {/* Section 1: Role, Sourcing & Pipeline Status */}
-          <section className="space-y-3">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] border-b border-[#E2E8F0] pb-1.5">
+          <section className="rounded-xl border border-[#DCEAFE] bg-[#F0F6FF] p-4 space-y-3">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#1557B0] border-b border-[#DCEAFE] pb-2">
               1. Role, Sourcing &amp; Pipeline Status
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">Client</label>
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">Client</label>
                 <select
                   value={clientId}
                   onChange={(e) => {
@@ -633,7 +633,7 @@ export function AddCandidateModal({
                     const first = openings.find((o) => String(o.clientId) === next);
                     setOpeningId(first ? String(first.id) : '');
                   }}
-                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 >
                   {clients.map((c) => (
                     <option key={c.id} value={String(c.id)}>
@@ -643,14 +643,14 @@ export function AddCandidateModal({
                 </select>
               </div>
               <div className="lg:col-span-2">
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Opening / Role *
                 </label>
                 <select
                   required
                   value={openingId}
                   onChange={(e) => setOpeningId(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 >
                   <option value="">Select opening...</option>
                   {filteredOpenings.map((o) => (
@@ -661,13 +661,13 @@ export function AddCandidateModal({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Resume Source
                 </label>
                 <select
                   value={resumeSource}
                   onChange={(e) => setResumeSource(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 >
                   {RESUME_SOURCES.map((s) => (
                     <option key={s} value={s}>
@@ -678,35 +678,35 @@ export function AddCandidateModal({
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Sourced Date
                 </label>
                 <input
                   type="date"
                   value={sourcedDate}
                   onChange={(e) => setSourcedDate(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Called Date
                 </label>
                 <input
                   type="date"
                   value={calledDate}
                   onChange={(e) => setCalledDate(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Step 1 Status
                 </label>
                 <select
                   value={step1Status}
                   onChange={(e) => setStep1Status(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 >
                   {STEP1_OPTIONS.map((s) => (
                     <option key={s} value={s}>
@@ -716,13 +716,13 @@ export function AddCandidateModal({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Step 2 Detailed
                 </label>
                 <select
                   value={step2Detailed}
                   onChange={(e) => setStep2Detailed(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 >
                   <option value="">Select...</option>
                   {STEP2_OPTIONS.map((s) => (
@@ -734,13 +734,13 @@ export function AddCandidateModal({
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Internal Screening
                 </label>
                 <select
                   value={internalScreening}
                   onChange={(e) => setInternalScreening(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 >
                   {INTERNAL_SCREENING_OPTIONS.map((s) => (
                     <option key={s} value={s}>
@@ -750,13 +750,13 @@ export function AddCandidateModal({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Shared With Client
                 </label>
                 <select
                   value={sharedWithClient}
                   onChange={(e) => setSharedWithClient(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 >
                   {SHARED_CLIENT_OPTIONS.map((s) => (
                     <option key={s} value={s}>
@@ -766,24 +766,24 @@ export function AddCandidateModal({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Shared Client Date
                 </label>
                 <input
                   type="date"
                   value={sharedWithClientDate}
                   onChange={(e) => setSharedWithClientDate(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Client Stage Status
                 </label>
                 <select
                   value={clientStageStatus}
                   onChange={(e) => setClientStageStatus(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 >
                   {CLIENT_STAGE_OPTIONS.map((s) => (
                     <option key={s} value={s}>
@@ -796,13 +796,13 @@ export function AddCandidateModal({
           </section>
 
           {/* Section 2: Candidate Identity & Education */}
-          <section className="space-y-3">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] border-b border-[#E2E8F0] pb-1.5">
+          <section className="rounded-xl border border-[#CFF0F3] bg-[#EEF9FA] p-4 space-y-3">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#0F5F66] border-b border-[#CFF0F3] pb-2">
               2. Candidate Identity &amp; Education
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="lg:col-span-2">
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Candidate Name *
                 </label>
                 <input
@@ -810,11 +810,11 @@ export function AddCandidateModal({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Full name"
-                  className="w-full h-9 px-3 text-xs border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Primary Mobile * {checkingDup && <span className="text-[#1D4ED8]">(checking...)</span>}
                 </label>
                 <input
@@ -822,37 +822,37 @@ export function AddCandidateModal({
                   value={primaryPhone}
                   onChange={(e) => setPrimaryPhone(e.target.value)}
                   placeholder="10-digit mobile number"
-                  className="w-full h-9 px-3 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-3 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Secondary Phone
                 </label>
                 <input
                   value={secondaryPhone}
                   onChange={(e) => setSecondaryPhone(e.target.value)}
                   placeholder="Alternate number"
-                  className="w-full h-9 px-3 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-3 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
 
               <div className="lg:col-span-2">
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">Email ID</label>
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">Email ID</label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="candidate@email.com"
-                  className="w-full h-9 px-3 text-xs border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">Gender</label>
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">Gender</label>
                 <select
                   value={gender}
                   onChange={(e) => setGender(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 >
                   <option value="">Select...</option>
                   {GENDER_OPTIONS.map((g) => (
@@ -863,19 +863,19 @@ export function AddCandidateModal({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Date of Birth {computedAge ? <span className="text-[#1D4ED8]">(Age {computedAge})</span> : ''}
                 </label>
                 <input
                   type="date"
                   value={dob}
                   onChange={(e) => setDob(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Max Education
                 </label>
                 <input
@@ -883,7 +883,7 @@ export function AddCandidateModal({
                   value={maxEducation}
                   onChange={(e) => setMaxEducation(e.target.value)}
                   placeholder="e.g. B.Tech / B.E., MCA"
-                  className="w-full h-9 px-2.5 text-xs border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 />
                 <datalist id="recova-edu-options">
                   {MAX_EDUCATION_OPTIONS.map((ed) => (
@@ -892,49 +892,49 @@ export function AddCandidateModal({
                 </datalist>
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Major / Specialization
                 </label>
                 <input
                   value={major}
                   onChange={(e) => setMajor(e.target.value)}
                   placeholder="e.g. Computer Science"
-                  className="w-full h-9 px-2.5 text-xs border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Current Location
                 </label>
                 <input
                   value={currentLocation}
                   onChange={(e) => setCurrentLocation(e.target.value)}
                   placeholder="City"
-                  className="w-full h-9 px-2.5 text-xs border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Hometown
                 </label>
                 <input
                   value={hometown}
                   onChange={(e) => setHometown(e.target.value)}
                   placeholder="Native city"
-                  className="w-full h-9 px-2.5 text-xs border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
             </div>
           </section>
 
           {/* Section 3: Experience, CTC & Notice Period */}
-          <section className="space-y-3">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] border-b border-[#E2E8F0] pb-1.5">
+          <section className="rounded-xl border border-[#DFE2FE] bg-[#F2F3FF] p-4 space-y-3">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#3730A3] border-b border-[#DFE2FE] pb-2">
               3. Experience, CTC &amp; Availability
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Total Exp (Yrs)
                 </label>
                 <input
@@ -943,11 +943,11 @@ export function AddCandidateModal({
                   value={totalExpYears}
                   onChange={(e) => setTotalExpYears(e.target.value)}
                   placeholder="e.g. 6.5"
-                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Current Total CTC
                 </label>
                 <input
@@ -956,11 +956,11 @@ export function AddCandidateModal({
                   value={currentTotalCtc}
                   onChange={(e) => setCurrentTotalCtc(e.target.value)}
                   placeholder="LPA"
-                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Fixed CTC (LPA)
                 </label>
                 <input
@@ -969,11 +969,11 @@ export function AddCandidateModal({
                   value={currentFixedCtc}
                   onChange={(e) => setCurrentFixedCtc(e.target.value)}
                   placeholder="LPA"
-                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Variable CTC (LPA)
                 </label>
                 <input
@@ -982,11 +982,11 @@ export function AddCandidateModal({
                   value={currentVariableCtc}
                   onChange={(e) => setCurrentVariableCtc(e.target.value)}
                   placeholder="LPA"
-                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Expected CTC (LPA)
                 </label>
                 <input
@@ -995,12 +995,12 @@ export function AddCandidateModal({
                   value={expectedCtc}
                   onChange={(e) => setExpectedCtc(e.target.value)}
                   placeholder="LPA"
-                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Notice Days
                 </label>
                 <input
@@ -1009,17 +1009,17 @@ export function AddCandidateModal({
                   value={officialNoticeDays}
                   onChange={(e) => setOfficialNoticeDays(e.target.value)}
                   placeholder="0 = Immediate"
-                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Can Join In
                 </label>
                 <select
                   value={canJoinIn}
                   onChange={(e) => setCanJoinIn(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 >
                   <option value="">Select...</option>
                   {CAN_JOIN_IN_OPTIONS.map((opt) => (
@@ -1030,7 +1030,7 @@ export function AddCandidateModal({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   NP Buyback (Days)
                 </label>
                 <input
@@ -1039,42 +1039,42 @@ export function AddCandidateModal({
                   value={npBuybackDays}
                   onChange={(e) => setNpBuybackDays(e.target.value)}
                   placeholder="Optional"
-                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Last Working Day
                 </label>
                 <input
                   type="date"
                   value={lastWorkingDay}
                   onChange={(e) => setLastWorkingDay(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   DOJ Last Company
                 </label>
                 <input
                   type="date"
                   value={dojLastCompany}
                   onChange={(e) => setDojLastCompany(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="pt-3 border-t border-[#DFE2FE] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Working Status
                 </label>
                 <select
                   value={workingStatus}
                   onChange={(e) => setWorkingStatus(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 >
                   {WORKING_STATUS_OPTIONS.map((s) => (
                     <option key={s} value={s}>
@@ -1084,13 +1084,13 @@ export function AddCandidateModal({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Preferred Work Mode
                 </label>
                 <select
                   value={workingMode}
                   onChange={(e) => setWorkingMode(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 >
                   {WORKING_MODE_OPTIONS.map((s) => (
                     <option key={s} value={s}>
@@ -1100,7 +1100,7 @@ export function AddCandidateModal({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Comm Skills Rating (/10)
                 </label>
                 <input
@@ -1111,17 +1111,17 @@ export function AddCandidateModal({
                   value={commSkillsRating}
                   onChange={(e) => setCommSkillsRating(e.target.value)}
                   placeholder="e.g. 8"
-                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Mail Ack Status
                 </label>
                 <select
                   value={mailAckStatus}
                   onChange={(e) => setMailAckStatus(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 >
                   {MAIL_ACK_OPTIONS.map((m) => (
                     <option key={m} value={m}>
@@ -1132,13 +1132,13 @@ export function AddCandidateModal({
               </div>
 
               <div className="lg:col-span-2">
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Reason for Change
                 </label>
                 <select
                   value={reasonForChange}
                   onChange={(e) => setReasonForChange(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 >
                   <option value="">Select reason...</option>
                   {REASON_FOR_CHANGE_OPTIONS.map((r) => (
@@ -1149,23 +1149,23 @@ export function AddCandidateModal({
                 </select>
               </div>
               <div className="lg:col-span-2">
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Holding Offer Remarks
                 </label>
                 <input
                   value={holdingOfferRemarks}
                   onChange={(e) => setHoldingOfferRemarks(e.target.value)}
                   placeholder="If holding another offer, mention CTC & DOJ"
-                  className="w-full h-9 px-2.5 text-xs border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
             </div>
           </section>
 
           {/* Section 4: Key Skills & Years */}
-          <section className="space-y-2.5">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-1.5">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+          <section className="rounded-xl border border-[#E2E6EC] bg-[#F4F6F8] p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-[#E2E6EC] pb-2">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#334155]">
                 4. Key Skills &amp; Years ({skills.filter((s) => s.skillName.trim()).length})
               </h3>
               <button
@@ -1187,7 +1187,7 @@ export function AddCandidateModal({
                       )
                     }
                     placeholder="Skill (e.g. Java, React, SQL)"
-                    className="flex-1 h-8 px-2.5 text-xs border border-[#E2E8F0] rounded-md"
+                    className="flex-1 h-8 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                   <input
                     type="number"
@@ -1199,7 +1199,7 @@ export function AddCandidateModal({
                       )
                     }
                     placeholder="Yrs"
-                    className="w-16 h-8 px-2 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                    className="w-16 h-8 px-2 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                   />
                   {skills.length > 1 && (
                     <button
@@ -1216,13 +1216,13 @@ export function AddCandidateModal({
           </section>
 
           {/* Section 5: Remarks & Notes */}
-          <section className="space-y-3">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] border-b border-[#E2E8F0] pb-1.5">
+          <section className="rounded-xl border border-[#DDE3EA] bg-[#F1F5F9]/85 p-4 space-y-3">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#475569] border-b border-[#DDE3EA] pb-2">
               5. Summary &amp; Recruiter Notes
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   General Remarks / Resume Summary
                 </label>
                 <textarea
@@ -1230,11 +1230,11 @@ export function AddCandidateModal({
                   value={generalRemarks}
                   onChange={(e) => setGeneralRemarks(e.target.value)}
                   placeholder="Auto-filled from resume or recruiter summary..."
-                  className="w-full px-3 py-2 text-xs border border-[#E2E8F0] rounded-md"
+                  className="w-full px-3 py-2 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Initial Call Notes / Comments
                 </label>
                 <textarea
@@ -1242,7 +1242,7 @@ export function AddCandidateModal({
                   value={comments}
                   onChange={(e) => setComments(e.target.value)}
                   placeholder="Screening notes, availability, or follow-up details..."
-                  className="w-full px-3 py-2 text-xs border border-[#E2E8F0] rounded-md"
+                  className="w-full px-3 py-2 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
             </div>

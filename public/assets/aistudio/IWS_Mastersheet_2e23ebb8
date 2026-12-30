@@ -1,0 +1,284 @@
+S No.,Status,Client,Manager Name,Profile Category,Profile,Positon Count,Hiring Reason,Difficulty Level,Position Location,Work Location,Difficulty Level,Request Date,Position Closing Date,Replace / On Hold Date / Closed,Date,Exp,Budget,Location,Skill Set 1,Skill Set 2,Skill Set 3,Skill Set 4,Skill Set 5,Skill Set 6,Skill Set 7,Skill Set 8,Skill Set 9,Skill Set 10,Any Keywords,,Must Have,Software or Versions,JD Links,Interview Questions  Links,Interview Questions,Client Discussion Links,Mail Sharing Format Link,Sample Resume 1,Sample Resume 2,Sample Resume 3,Sample Resume 4
+1,Will Start,CNH,IWS Managed Services,L1/L2 Support,IT Asset Manager,1,New Hiring,Moderate,Gurgaon SEZ,Gurgaon SEZ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+2,Will Start,CNH,IWS Managed Services,L1/L2 Support,Laptop Support Specialist,1,New Hiring,Moderate,Gurgaon SEZ,Gurgaon SEZ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+3,Will Start,CNH,IWS Managed Services,L1/L2 Support,Laptop Support Specialist,1,New Hiring,Moderate,Gurgaon SEZ,Gurgaon SEZ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+4,Will Start,CNH,IWS Managed Services,L1/L2 Support,IT Asset Manager,1,New Hiring,Moderate,Pithampur Indore,Pithampur Indore,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+5,Will Start,CNH,IWS Managed Services,L1/L2 Support,Laptop Support Specialist,1,New Hiring,Moderate,Pithampur Indore,Pithampur Indore,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+6,Will Start,CNH,IWS Managed Services,L1/L2 Support,Laptop Support Specialist,1,New Hiring,Moderate,Gurgaon ATC,Gurgaon ATC,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+7,Will Start,CNH,IWS Managed Services,L1/L2 Support,Laptop Support Specialist,1,New Hiring,Moderate,Pune,Pune,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+8,Will Start,CNH,IWS Managed Services,L1/L2 Support,Laptop Support Specialist,1,New Hiring,Moderate,Pune,Pune,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+9,Will Start,CNH,IWS Managed Services,L1/L2 Support,IT Asset Manager,1,New Hiring,Moderate,Noida,Noida,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+10,Will Start,CNH,IWS Managed Services,L1/L2 Support,Laptop Support Specialist,1,New Hiring,Moderate,Noida,Noida,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+11,Will Start,CNH,IWS Managed Services,L1/L2 Support,Laptop Support Specialist,1,New Hiring,Moderate,Noida,Noida,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+12,Will Start,CNH,IWS Managed Services,L1/L2 Support,Laptop Support Specialist,1,New Hiring,Moderate,Noida,Noida,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+13,Working,CNH,Mahendra Tapkir,L1/L2 Support,L1 Support (End User Services),5,New Hiring,Moderate,Gurgaon SEZ,Gurgaon,,11 Jun 2024,,,,2-5 Years,8 LPA,Gurgaon (Hybrid),End User Support,IT Support,Tools,ITIL Certified?,,,,,,,,,,,JD L1 Technician -Service Desk -End User Services 1.docx,,,,,,,,
+14,Working,CNH,Mahendra Tapkir,L1/L2 Support,L2 Support (End User Services),3,New Hiring,Moderate,Gurgaon SEZ,Gurgaon,,11 Jun 2024,,,,5-8 Years,11 LPA,Gurgaon (Hybrid),End User Support,IT Support,Tools,ITIL Certified?,,,,,,,,,,,JD - L2 Technician End User Services 1.docx,,,,,,,,
+15,Working,CNH,Mahendra Tapkir,Developer,SAP Basis,1,New Hiring,Difficult,Gurgaon SEZ,Remote,,3 Jun 2024,,,,5-8 Years,24 LPA,Pan India,,,,,,,,,,,,,,,Sap Basis_JD,,,,,,,,
+16,Working,CNH,Sanchit Jain,Developer,Infor LN - Finance Consultant,1,New Hiring,Difficult,,,,10 Jun 2024,,,,8+ Years,22 LPA,Pan India,,,,,,,,,,,"ERPLN Finance, Infor ERP LN, GL, Accounts Receivable, Accounts Payable",,"Infor LN, ERPLN, GL, AR, AP",,ERPLN Finance - Functional Consultant_JD.pdf,Interview Questions_ERPLN Finance (Ayush),,,,,,,
+17,Working,CNH,Vinayak Sharma,Developer,Sitecore Technical Engineer,1,New Hiring,Difficult,,,,30 May 2024,,Replaced,,5-8 Years ,24 LPA,Pan India,Sitecore ,.NET ,SOLR ,Helix ,Sitecore JSS ,Sitecore Certified ,,,,,,,,,Sitecore Technical Engineer_JD,,,,,,,,
+18,Working,CNH,Shubham Bansal,Developer,MS Dynamics 365 F&O Developer,1,New Hiring,Difficult,,,,28 May 2024,,On Hold,,8+ Years,29 LPA,Gurgaon (Hybrid),MS Dynamics 365 F&O ,X++,SSRS ,,,,,,,,,,,,MS Dynamics 365 F&O Developer_JD.docx,,,,,,,,
+19,Working,CNH,Vinayak Sharma,Developer,Frontend Engineer (React),2,New Hiring,Difficult,,,,30 May 2024,,,,5-8 Years ,16 LPA,Pan India,React,JavaScript ,HTML ,CSS ,Typescript ,,,,,,,,,,Frontend Engineer (React)_JD.docx,,,,,,,,
+20,Closed,CNH,Shubham Bansal,Data Analytics,Power BI Developer_New,1,Replacement,Moderate,,,,28 May 2024,,Closed,11 Jun 2024,5+ Years,17 LPA,Gurgaon (Hybrid),Power BI,SQL,Created Dashboards,,,,,,,,"Power BI, DAX, RLS, SQL",,,,Power BI Developer (New)_JD,,,,,,,,
+21,Working,CNH,Kapil Dua,Developer,Sr Software Engineer (Full Stack) ,1,New Hiring,Difficult,,,,1 Jun 2024,,,,6-10 Years,36 LPA,Pan India,"Frontend Technologies 
+(Angular/React)",Java,Python,Docker,Kubernetes,"Cloud 
+(Azure/AWS/GCP)","RDBMS 
+(MSSQL/PostgreSQL/Oracle)","NOSQL DB
+(MongoDB/CosmosDB/Cassandra)",,,"Angular/React, Java, API Developement, Microservices, MongoDB, Kubernetes, Docker, CI/CD Pipeline, SpringBoot, RDBMS(MSSQL/Oracle/Postgresql), Cloud(Azure/AWS/GCP)",,"Angular/React, Java, API Developement, Microservices, Kubernetes, Docker, CI/CD Pipeline, SpringBoot, Cloud(Azure/AWS/GCP)",,JD - Sr. Software Engineer (Full-Stack).docx,Venkat Rao Sr Software Engg Fullstack Round 2.docx,,,,,,,
+22,Working,CNH,Kapil Dua,Developer,Sr Software Engineer (Backend) ,1,New Hiring,Difficult,,,,1 May 2024,,,,6-10 Years,35 LPA,Pan India,Java,Spring Boot,Docker,Kubernetes,"RDBMS 
+(MSSQL/PostgreSQL/Oracle)","NOSQL DB
+(MongoDB/CosmosDB/Cassandra)","Cloud 
+(Azure/AWS/GCP)",,,,"Java, API Developement, Microservices, MongoDB, Kubernetes, Docker, CI/CD Pipeline, SpringBoot, RDBMS(MSSQL/Oracle/Postgresql), Cloud(Azure/AWS/GCP)",,"Java, API Developement, Microservices, MongoDB, Kubernetes, Docker, CI/CD Pipeline, SpringBoot, RDBMS(MSSQL/Oracle/Postgresql), Cloud(Azure/AWS/GCP)",,JD - Sr. Software Engineer (Backend) .docx,Kailash Round 2_SR software Backend.docx,,,,,,,
+23,Working,CNH,Kapil Dua,Data Engineering,Sr Data Engineer,1,New Hiring,Moderate,,,,1 Jun 2024,,,,8-12 Years,30 LPA,Pan India,Data Engineer,Databricks,PySpark,MongoDB,Scala,,,,,,"Azure Databricks, Azure Data Factory, MYSQL, MongoDB, ETL Concepts",,"Azure Databricks, Azure Data Factory, MYSQL, MongoDB, ETL Concepts",,JD - Data Engineer.docx,,,,,,,,
+24,On Hold,CNH,Kapil Dua,Data Engineering,Data Engineer 1,1,New Hiring,,,,,8-Feb-2024,,,,5-8 Years,24 LPA,Pan India,Data Engineer,MongoDB,,,,,,,,,"Azure Databricks, Azure Data Factory, MYSQL, MongoDB, ETL Concepts",,"Azure Databricks, Azure Data Factory, MYSQL, MongoDB, ETL Concepts",,JD - Data Engineer.docx,,,,,,,,
+25,On Hold,CNH,Kapil Dua,Data Engineering,Data Engineer 2,1,New Hiring,,,,,,,,,5-8 Years,24 LPA,Pan India,Data Engineer,Databricks,PySpark,Scala,,,,,,,,,,,,,,,,,,,
+26,Replaced,CNH,Aditya Kumar Saini,Developer,DotNet Full Stack Developer,1,New Hiring,,,,,25 Aug 2023,,,,5-8 Years,16 LPA,Pan India,,,,,,,,,,,".NET Framework 4.5/4.8, .NET 5.0/6.0/7.0, Rest APIs, MVC, JavaScript/jQuery, Node.js, React/Angular 10 or above, knowledge of Azure development environment",,".NET Framework 4.5/4.8, .NET 5.0/6.0/7.0, Rest APIs, MVC, JavaScript/jQuery, React/Angular 10",,21 LPA,DotNet Full Stack Developer_Interview Questions,,,,,,,
+27,Replaced,CNH,IqbalIqbal Mohd (Aust.),,Software Engineer (MS SQL),,,,,,,12 May 2023,,,,3+ Years,"(3-5 Years)  - 11 LPA
+(5-8 Years) - 15 LPA",Pan India,,,,,,,,,,,"MS SQL, SSIS, SSRS, T-SQL, SQL Agent",,"MS SQL, SSIS, SSRS, T-SQL, SQL Agent",,Software Engineer (MS SQL Server)_JD,Interview Questions,,,,,,,
+28,Replaced,CNH,IqbalIqbal Mohd (Aust.),Developer,Power Apps Developer (MS SQL),,,,,,,12 May 2023,,,,3+ Years,,Pan India,,,,,,,,,,,"Power Apps, SSIS, SSRS, MS SQL",,"Power Apps, SSIS, SSRS, MS SQL",,,Interview Questions,,,,,,,
+29,Replaced,CNH,IqbalIqbal Mohd (Aust.),Developer,DotNet Developer,,,,,,,12 May 2023,,,,5+ Years,20 LPA,Pan India,,,,,,,,,,,"DotNet, MS SQL, Power Apps",,"DotNet, MS SQL, Power Apps",,Dotnet Developer_JD,Interview Questions,,,,,,,
+30,Replaced,CNH,Ishan Dubey,,MS Dynamic,,,,,,,23-Feb-2023,,,,5-7 Years,,Pan India,,,,,,,,,,,"Scribe Insight, Azure DevOps, Power BI, SSRS Reports, · ASP.net, C#, HTML, JavaScript ,SQL",,"Microsoft Dynamics 365 CRM, Technical Development",,,Interview Questions,,,,,,,
+31,On Hold,CNH,Mahendra Tapkir,Developer,Power Apps Developer (Power BI),,,,,,,6 Feb 2024,,,,5+ Years,18 LPA,Pan India,,,,,,,,,,,"Power Apps, Power BI",,,,,,,,,,,,
+32,On Hold,CNH,Sanchit Jain,Developer,ERPLN Finance - Functional Consultant,1,,,,,,,,,,8+ Years,22 LPA,Pan India,,,,,,,,,,,"ERPLN Finance, Infor ERP LN, GL, Accounts Receivable, Accounts Payable",,"Infor LN, ERPLN, GL, AR, AP",,ERPLN Finance - Functional Consultant_JD.pdf,Interview Questions_ERPLN Finance (Ayush),,,,,,,
+33,On Hold,CNH,Mahendra Tapkir,,MS Dynamics 365 F&O,,,,,,,11 Jan 2024,,,,6+ Years,24 LPA,Pan India,,,,,,,,,,,"MS Dynamic 365 F&O, X++, AX, D365, Azure Deveops, Visual Studio, Power Apps, Power Platform",,,,MS Dynamics 365 F&O,"MS Dynamics_Interview Questions
+
+MS Daynamics_Interview Questions",,,,,,,
+34,On Hold,CNH,Atul Verma,Developer,Sitecore Developer,,,,,,,1 Dec 2023,,,,"2-5 Years
+5-8 Years
+8-12 Years
+12+ Years","(2-5 Years) - 16 LPA
+(5-8 Years) - 24 LPA
+(8-12 Years) - 30 LPA
+(12+ Years) - 36 LPA",Pan India,,,,,,,,,,,"Sitecore, Sitecore JSS, SOLR, Helix, .net",,"Sitecore, JSS, .net",Sitecore 10.0,Sitecore Technical Developer_JD.docx,"Sitecore Developer_Interview Questions
+
+Sitecore Technical Developer_Interview questions  (Venkata Sai krishna)",,,,,,,
+35,On Hold,CNH,Shiva Nemani,Developer,Frontend Developer (React),,,,,,,28 Nov 2023,,,,5-8 Years ,16 LPA,Pan India,,,,,,,,,,,"React, JavaScript, HTML, CSS, TypeScript",,"React, JavaScript, HTML, CSS, TypeScript",,Frontend Developer (React)_JD,Julee Lodaliya_Front End Developer (React)_Interview Questions,,,,,,,
+36,On Hold,CNH,Aditya Kumar Saini,Developer,Full Stack Developer,,,,,,,9 Nov 2023,,,,5-8 Years,21 LPA,Pan India,,,,,,,,,,,"Node.js, React, Angular 8+, Typescript, .NET 5.0+",,"Node.js, React, Angular 8+, Typescript, .NET 5.0+",,Full Stack Developer_JD,Full Stack Developer (Dotnet)_Interview Questions,,,,,,,
+37,On Hold,CNH,Shubham Bansal,Developer,Power Apps Developer,,,,,,,3 Oct 2023,,,,5-8 Years,15 LPA,,,,,,,,,,,,"Power Apps, Model Driven App, Canvas App",,"Power Apps, Model Driven App, Canvas App",,,,,,,,,,
+38,On Hold,CNH,Aditya Kumar Saini,Developer,Mobile Application Developer,,,,,,,3 Oct 2023,,,,5-8 Years,17 LPA,Pan India,,,,,,,,,,,"Mobile Developer, Android , Java OR Kotlin, iOS, Switf OR Objective-C, React Native",,"Android, iOS, Java OR Kotlin, iOS, Switf OR Objective-C, React Native",,Mobile Developer_JD,General Mobile App Development Questions.docx,,,,,,,
+39,On Hold,CNH,Vinayak Sharma,QA,Manual Tester,,,,,,,11 Aug 2023,,,,5-8 Years,12 LPA ,Pan India,,,,,,,,,,,"Sitecore, CMS, Manual Testing, QA Testing",,"Manual Testing, Sitecore/CMS",,Manual Tester_JD,"Manual Tester_Interview Questions
+
+Manual Tester_Interview Questions - Sudam",,,,,,,
+40,On Hold,CNH,Shubham Bansal,Developer,Power Apps Developer (.Net),,,,,,,19 May 2023,,,,5-8 Years,15 LPA,Gurgaon (Hybrid),,,,,,,,,,,"Power Apps, Power Platform, Power Automate, Canvas App, .net/dotnet",,"Power Apps, Canvas App",,Power Apps Developer (.net)_JD,Interview Questions,,,,,,,
+41,On Hold,CNH,Davendra Bhatnagar,,ERPLN Technical - Functional Consultant,,,,,,,12 May 2023,,,,5+ Years,20 LPA,Greater Noida / Pune,,,,,,,,,,,"Infor LN, 4GL/3GL, Infor LN Studio, Infor 
+Extensibility, DAL, DAL2, ION, and Ming.le, Troubleshooting, Debugging",,"Infor LN, Techno Functional, Troubleshooting, Debugging",,ERPLN Technical - Functional Consultant_JD.pdf,Interview Questions,,,,,,,
+42,On Hold,CNH,Davendra Bhatnagar,,ERPLN Manufacturing - Functional Consultant,,,,,,,12 May 2023,,,,5+ Years,20 LPA,Greater Noida / Pune,,,,,,,,,,,"Infor LN, Manufacturing, Planning, Procurement, Sales, Warehousing, and 
+Central Invoicing, Implementation, Development",,"Infor LN, Manufacturing, Implementation",,,Interview Questions,,,,,,,
+43,On Hold,CNH,Davendra Bhatnagar,,ERPLN Logistics - Functional Consultant,,,,,,,12 May 2023,,,,5+ Years,20 LPA,Greater Noida ,,,,,,,,,,,"Infor LN, Sales, Purchase, Invoicing, Implementation, Development, Logistic",,"Infor LN, Logistic, Implementation",,ERPLN Logistics - Functional Consultant_JD.pdf,Interview Questions,,,,,,,
+44,On Hold,CNH,Davendra Bhatnagar,,SAP SD - Functional Consultant,,,,,,,12 May 2023,,,,5+ Years,,Pithampur - MP,,,,,,,,,,,SAP SD - Functional Consultant,,SAP SD - Functional Consultant,,SAP SD - Functional Consultant_JD.pdf,Interview Questions,,,,,,,
+45,On Hold,CNH,Davendra Bhatnagar,,SAP MM - Functional Consultant,,,,,,,12 May 2023,,,,5+ Years,20 LPA,Pithampur - MP,,,,,,,,,,,SAP MM - Functional Consultant,,SAP MM - Functional Consultant,,SAP MM - Functional Consultant_JD.pdf,Interview Questions,,,,,,,
+46,On Hold,CNH,Deepak Mangal,Developer,PHP Developer,,,,,,,12 May 2023,,,,4+ Years,,Pan India,,,,,,,,,,,"PHP , Java Script , CSS , HTML, SQL ",,"PHP , Java Script , CSS , HTML, SQL ",,PHP Developer_JD,Interview Questions,,,,,,,
+47,On Hold,CNH,Deepak Mangal,Developer,Java Full Stack Developer ( Angular ),,,,,,,12 May 2023,,,,3+ Years,,Pan India,,,,,,,,,,,"Java, Spring Boot, Node.js, Angular, MySQL",,"Java, Spring Boot, Angular",,Java Full Stack Developer_JD,Interview Questions,,,,,,,
+48,On Hold,CNH,Deepak Mangal,Developer,Frontend Developer (React Native),,,,,,,12 May 2023,,,,4+ Years,,Pan India,,,,,,,,,,,"React Native, JavaScript, TypeScript",,"React Native, JavaScript, TypeScript",,Frontend Developer (React Native)_JD,Interview Questions,,,,,,,
+49,On Hold,CNH,Ishan Dubey,Project Management,Agile Scrum Master,,,,,,,21 Mar 2023,,,,8-12 Years,,Pan India,,,,,,,,,,,"Scrum Master, Agile, C, C++",,,,,Interview Questions,,,,,,,
+50,On Hold,CNH,Ishan Dubey,Developer,Zoho Developer,,,,,,,23-Feb-2023,,,,2-5 Years,,Pan India,,,,,,,,,,,"Nodejs , PHP/Python/Nodes.Js/ Java/ C#",,"ZOHO CRM, Creator , Nodejs",,Zoho Developer_JD,Interview Questions,,,,,,,
+51,On Hold,CNH,Amit Celly,Developer,Sitecore Engineer Content Hub,,,,,,,,,,,"2-5 Years
+5-8 Years
+8-12 Years
+12+ Years","(2-5 Years) - 16 LPA
+(5-8 Years) - 24 LPA
+(8-12 Years) - 30 LPA
+(12+ Years) - 36 LPA",Pan India,,,,,,,,,,,"CMS (Content Management System), ContentHub, DAM, Sitecore",,"Sitecore, ContentHub, DAM",,Sitecore Engineer Content Hub_JD.docx,Interview Questions,,,,,,,
+52,On Hold,CNH,Brijesh Kumar + Amit Celly,Developer,Sitecore Technical Developer,,,,,,,,,,,"2-5 Years
+5-8 Years
+8-12 Years
+12+ Years","(2-5 Years) - 16 LPA
+(5-8 Years) - 24 LPA
+(8-12 Years) - 30 LPA
+(12+ Years) - 36 LPA",Pan India,,,,,,,,,,,"Sitecore, Sitecore JSS, SOLR, Helix, .net",,"Sitecore, JSS, .net",Sitecore 10.0,Sitecore Technical Developer_JD.docx,"Sitecore Developer_Interview Questions
+
+Sitecore Technical Developer_Interview questions  (Venkata Sai krishna)",,,,,,,
+53,On Hold,CNH,Kapil Dua,Developer,Full Stack Engineer,,,,,,,,,,,5-8 Years,,"Gurugram, India (open to Noida, Bangaluru, Pune)",,,,,,,,,,,"Angular, Java, API, Microservices, MongoDB, Kubernetes, Docker, CI/CD",,,,,,,,,,,,
+54,On Hold,CNH,Kapil Dua,Developer,Backend Engineer,,,,,,,,,,,5-8 Years,,"Gurugram, India (open to Noida, Bangaluru, Pune)",,,,,,,,,,,,,,,,,,,,,,,
+55,Deployed,CNH,Kapil Dua,DevOps,"DevOps Engineer 1
+(C++/Java/Python)",,,,,,,16 Apr 2024,,,,8+ Years,25 LPA,Pan India,,,,,,,,,,,"Azure DevOps, CI/CD, Kubernetes, Docker, Iac, Terraform, Development (Java/.NET/Python,C++,Node.js), Helm chart, Sonarqube",,"Azure DevOps, CI/CD, Kubernetes, Docker, Iac, Terraform, Development (Java/.NET/Python,C++,Node.js)",,JD - DevOps Engineer.docx,Karunakar Interview questions.pdf,,,,,,,
+56,Deployed,CNH,Kapil Dua,Developer,Tech Lead (Full Stack),,,,,,,8 Feb 2024,,,,9 - 14 Years,45 LPA,Pan India,,,,,,,,,,,"Angular/React, Java, API Developement, Microservices, MongoDB, Kubernetes, Docker, CI/CD Pipeline, SpringBoot, RDBMS(MSSQL/Oracle/Postgresql), Cloud(Azure/AWS/GCP)",,"Angular/React, Java, API Developement, Microservices, Kubernetes, Docker, CI/CD Pipeline, SpringBoot, Cloud(Azure/AWS/GCP)",,JD - Tech Lead (Full-Stack) .docx,,,,,,,,
+57,Deployed,CNH,Kapil Dua,Developer,Tech Lead (Backend),,,,,,,8 Feb 2024,,,,9 - 14 Years,45 LPA,Pan India,,,,,,,,,,,"Java, API Developement, Microservices, MongoDB, Kubernetes, Docker, CI/CD Pipeline, SpringBoot, RDBMS(MSSQL/Oracle/Postgresql), Cloud(Azure/AWS/GCP)",,"Java, API Developement, Microservices, MongoDB, Kubernetes, Docker, CI/CD Pipeline, SpringBoot, RDBMS(MSSQL/Oracle/Postgresql), Cloud(Azure/AWS/GCP)",,JD -Tech Lead (Backend).docx,Anjani Kumar_ Interview Questions.pdf,,,,,,,
+58,Deployed,CNH,Kapil Dua,DevOps,DevOps Engineer,,,,,,,8-Feb-2024,,,,5-8 Years,18 LPA,Pan India,,,,,,,,,,,"CI/CD pipelines (Jenkins OR GIT OR Bitbucket), Azure Devops, Docker ,Kubernetes, Scripting Language (Python OR Bash OR Poweshell)",,,,JD - DevOps Engineer.docx,Karunakar Interview questions.pdf,,,,,,,
+59,Deployed,CNH,Shubham Bansal,,Data Engineer,,,,,,,30 Jan 2024,,,,5-8 Years,24 LPA,Pan India,,,,,,,,,,,"Data Engineer, Azure Data Factory, Azure Databricks, Spark, SQL, Python, Data Lake, ETL",,,,Data Engineer_JD,,,,,,,,
+60,Deployed,CNH,Ishan Dubey,Data Analytics ,Power BI Developer,,,,,,,9 Jan 2024,,,,5-8 Years,15 LPA,Pan India,,,,,,,,,,,"Power BI, DAX, LRS, SQL, Data Visualization",,Power BI,,Power BI Developer,Interview Questions,,,,,,,
+61,Deployed,CNH,Vinayak Sharma,,Scrum Master,,,,,,,13 Dec 2023,,,,5-8 Years ,20 LPA,Pan India,,,,,,,,,,,"Scrum Master, Agile Methodolgy, CSM",,,,Scrum Master_JD,,,,,,,,
+62,Deployed,CNH,Aditya Kumar Saini,DBA,Database Senior Engineer,,,,,,,8 Dec 2023,,,,8 -12 Years,19 LPA,Pan India,,,,,,,,,,,High Availability (HA) clusters DB (with replication) Disaster Recovery (DR) ,,,,Database Senior Engineer_JD - CNH,,,,,,,,
+63,Deployed,CNH,Shubham Bansal,,Sr. Business Analyst,,,,,,,8 Dec 2023,,,,5-8 Years ,15 LPA,Pan India,,,,,,,,,,,"Buisness Analyst, BRD, FRD, Requirement Gathering",,,,,,,,,,,,
+64,Deployed,CNH,Deepak Mangal,Developer,.Net Developer,,,,,,,31 Aug 2023,,,,5-8 Years,16 LPA,Pan India,,,,,,,,,,,".NET Framework 4.5/4.8, .NET 5.0/6.0/7.0, Rest APIs, MVC, JavaScript/jQuery, Azure",,".NET, Rest APIs, MVC, JavaScript/jQuery, AJAX, SQL Queries/Joins",,.Net Developer_JD,,,,,,,,
+65,Deployed,CNH,Vinayak Sharma,QA,Manual Tester (New),,,,,,,11 Aug 2023,,,,5-8 Years,12 LPA ,Pan India,,,,,,,,,,,"Sitecore, CMS, Manual Testing, QA Testing",,Deployed,,Manual Tester_JD,"Manual Tester_Interview Questions
+
+Manual Tester_Interview Questions - Sudam",,,,,,,
+66,Deployed,CNH,Matthew West,,UI/UX Designer,,,,,,,11 Aug 2023,,,,5-8 Years,16 LPA,Pan India,,,,,,,,,,,"Sitecore, CMS, UI/UX Desing, Figma, Digital Portfolio",,"UX Documentation, Figma, Digital Portfolio",,UI/UX Designer_JD,UI/UX Designer_Interview Questions,,,,,,,
+67,Deployed,CNH,Shiva Nimani,Developer,Sitecore Frontend Developer,,,,,,,25-Jul-2023,,,,5+ Years,16 LPA,Pan India,,,,,,,,,,,"Sitcore CMS, React native, React.js, Sitecore JSS, Jquery, Angular",,"React, JavaScript, Sitecore (if you are getting)",,Sitecore Frontend Developer_JD.docx,,,,,,,,
+68,Deployed,CNH,Mahendra Tapkir,L1/L2,L1/L2 Application Support,,,,,,,24 Jul 2023,,,,2+ Years,8 LPA,Pan India,,,,,,,,,,,"SLA, Incident Management, ServiceNow, SAP/ERP",,"SLA, Incident Management, ServiceNow",,L1/L2 Application Support,L1/L2 Application Support_Interview Questions ,,,,,,,
+69,Deployed,CNH,Amit Sethi,SCCM,End User Services – Client Configuration Analyst,,,,,,,21 Jul 2023,,,,3+ Years,"(3-5 Years) - 11 LPA
+(5-8 Years) - 15 LPA",Gurgaon / Greater Noida,,,,,,,,,,,"SCCM Administration, Microsoft Intune, Azure, MECM",,"SCCM, Intune, Azure",,End User Services - Client Configuration Senior Analyst_JD,End User Services – Client Configuration Analys_Interview Questions,,,,,,,
+70,Deployed,CNH,Rocky Katoch,Developer,MS Dynamics 365 (F&O) Developer,,,,,,,12 May 2023,,,,5+ Years,22 LPA,Pan India,,,,,,,,,,,"MS Dynamics 365, D365, F&O, SSRS, X++",,"Dynamics 365 , Finance & Operations, X++",,MS Dynamics 365 (F&O) Developer_JD,"MS Dynamics_Interview Questions
+
+MS Daynamics_Interview Questions",,,,,,,
+71,Deployed,CNH,Supriya Mam,Project Management,Project Coordinator - EA,,,,,,,20 Mar 2023,,,,3-5 Years,,Gurgaon,,,,,,,,,,,"Office Coordination, MIS Reporting, Coordinate Meetings, Facilitate Travel",,,,Project Coordinator - EA_JD,Interview Questions,,,,,,,
+72,Deployed,CNH,Ishan Dubey,Project Management,IT Procurement- PMO,,,,,,,6 Mar 2023,,,,3-5 Years,,Gurgaon,,,,,,,,,,,"IT Procurement, Finanical Management, Budgeting, IT Asset Management, PMO, PO",,,, IT Office Procurement (PMO)_JD,Interview Questions,,,,,,,
+73,Deployed,CNH,Ishan Dubey,Developer,Service Engineer (Web Developement),,,,,,,23-Feb-2023,,,,5-8 Years,,Pan India,,,,,,,,,,,".Net, Power App Development, SharePoint, SQL, API, Web Services,MVC",,".net, PowerApps, Sharepoint",,Service Engineer (Web Development)_JD,Interview Questions,,,,,,,
+74,Deployed,CNH,Ishan Dubey,Project Management,Project Coordinator ,,,,,,,23-Feb-2023,,,,5-8 Years,,Gurgaon,,,,,,,,,,,,,,,Project Coordinator_JD,Interview Questions,,,,,,,
+75,Deployed,CNH,Ishan Dubey,Project Management,IT Site Lead,,,,,,,23-Feb-2023,,,,8-12 Years,,Gurgaon,,,,,,,,,,,,,,,IT Site Lead_JD,Interview Questions,,,,,,,
+76,Deployed,CNH,Ishan Dubey,Project Management,License Management,,,,,,,,,,,,,Gurgaon,,,,,,,,,,,,,,,,Interview Questions,,,,,,,
+77,Closed,CNH,Davendra Bhatnagar,,SAP FICO - Functional Consultant,,,,,,,12 May 2023,,,,5+ Years,20 LPA,Gurgaon,,,,,,,,,,,SAP FICO - Functional Consultant,,SAP FICO - Functional Consultant,,SAP FICO - Functional Consultant_JD.pdf,Interview Questions,,,,,,,
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+79,Working,BCG,Simone Uecker,Project Management,IT Project Manager (Meetings & Events),1,New Hiring,Moderate,,,,5-Jun-2024,,,,5+ Years,15 LPA,Pan India,Project Management,Tools,,,,,,,,,"Project Managemnet, CVent, Meetings & Events",,,,IT Project Manager (Meetings & Events)_JD,,,,,,,,
+80,Offered Yet to Join,BCG,Damanjeet Singh,Data Analytics,"Sr Data Analyst 
+(Sandhya Replacement)",1,Replacement,,,,,9-May-2024,,,,8+ Years,21 LPA,Gurgaon (Hybrid),Data Analysis,ETL,Alteryx,SQL,"Data Visualization
+(PowerBI/Tableau)",,,,,,,,,,,,,,,,,,
+81,Closed,BCG,Patricia Diaz Ruata,Project Management,Project Manager,1,New Hiring,,,,,7-May-2024,,,,7-10 Years,"(5-8 Years) - 15 LPA
+(8-10 Years) - 20 LPA",Pan India,Project Management,"Methodology
+(Agile/ Watefall)",,,,,,,,,"Project Managment, Agile Methodology, Excellent Comm",,,,Project Manager_Enablement_JD.docx,,,,,,,,
+82,Deployed,BCG,Tamali Banerjee,L1/L2,Meeting & Event Coordinator,1,Replacement,,,,,2-May-2024,,,,2-5 Years,8 LPA,Gurgaon (Hybrid),Ticketing Tool,,,,,,,,,,,,,,Meeting & Events Coordinator_JD.docx,,,,,,,,
+83,Offered Yet to Join,BCG,Sakshi Sharma,L1/L2,Data Specialist,1,New Hiring,,,,,30-Apr-2024,,,,2-5 Years,8 LPA,Pan India,Data Research,Tools,,,,,,,,,"Secondary Research, Primary Research, CRM, Tools - Zoominfo, Salesforce etc, Advanced Excel",,,,Data Researcher.docx,,,,,,,,
+84,Offered Yet to Join,BCG,Kishore Kunal,Digital Marketing,"Builders Profile Role
+(Nisita's Replacement)",1,Replacement,,,,,29-Apr-2024,,,,2-5 Years,12 LPA,Gurgaon,Tools,,,,,,,,,,Cvent,,,,Builders Profile Role_BCG,Interview Questions,,,,,,,
+85,Deployed,BCG,Sonia Malik,IT,"IT Associate 
+(Aman's Replacement)",1,Replacement,,,,,22-Apr-2024,,,,2-5 Years,8 LPA,Gurgaon,IT Support,Office 365,"AD
+(Active Directory)",IT Asset Management ,Networking,,,,,,"O365, Laptop Support, AD, Inventory Management, Windows & Desktop Support (Windows, MAC & Android etc), Basic Networking ",,"O365, IT Support, AD (Active Directory), Inventory Management, Windows, MAC, Basic Networking ",,IT Associate_JD.docx,,,,,,,,
+86,Deployed,BCG,Francesca Bressan,Digital Marketing,Web Content Coordinator,1,New Hiring,,,,,1-Apr-2024,,,,2+ Years,12 LPA,Gurgaon (Hybrid),,,,,,,,,,,"Web Content, Web Pages, AEM, Web Analytics, Adove Analystics",,,,Web Content Coordinator.docx,"Web Content Coordinatior_Round - 1 _Interview Ques
+
+Web Content Coordinatior_Round - 2 _Interview Ques.pdf",,,,,,,
+87,Deployed,BCG,Sanjeev Sivaraman,Cloud,Cloud Developer,1,New Hiring,,,,,22-Feb-2024,,,,8-12 Years,20 LPA,Pan India,,,,,,,,,,,"Azure/AWS, Python/Powersheel, CI/CD, Jenkins, Ansible, Terraform, Iac, Docker, Kubernetes",,,,Cloud Developer_JD,Virendra_Cloud developer  Round 1.pdf,,,,,,,
+88,Replaced,BCG,Lindsay Harris,Digital Marketing,Email Marketing Executive,1,New Hiring,,,,,6-Dec-2023,,,,2-5 Years,8 LPA,Gurgaon (Hybrid),,,,,,,,,,,"Email Marketing, Email Layout, Online lead generation, Email campaigns, Email Marketing tools, A/B Testing, Marketing Automation",,,,Email Marketing Executive,Interview,,Discussion,Mail,,,,
+89,On Hold,BCG,Manu Sharma,L1/L2,Data Researcher,,,,,,,10-Apr-2024,,,,2-5 Years,8 LPA,Pan India,,,,,,,,,,,"Secondary Research, Primary Research, CRM, Tools - Zoominfo, Salesforce etc, Advanced Excel/PowerBI,/Tableau",,,,Data Researcher.docx,,,,,,,,
+90,On Hold,BCG,Malcolm Siganporia,Data Analytics,PowerBI Developer,,,,,,,23-Feb-2024,,,,8-12 Years,21 LPA,Pan India,,,,,,,,,,,"Power BI, SQL, Alteryx, ETL, Dashboards, DAX",,,,Data Analyst,,,,,,,,
+91,On Hold,BCG,Goutham Goudgere,,Data Migration Consultant,,,,,,,18-Sep-2023,,,,8-12 Years,,,,,,,,,,,,,,,,,DATA MIGRATION MANAGER_JD,,,,,,,,
+92,On Hold,BCG,Goutham Goudgere,QA,Testing Engineer,,,,,,,,,,,5-8 Years,18 LPA,Pan India,,,,,,,,,,,"SAP S/4 HANA, Functional Tester, SAP Tester, Tests",,"SAP S/4 HANA, Functional Tester",,Testing Engineer_JD,,,,,,,,
+93,On Hold,BCG,Supriya Kaul / Sunil,,.Net Cloud Migration,,,,,,,,,,,,,,,,,,,,,,,,,,,,JD Link,,,,,,,,
+94,On Hold,BCG,Tanuj Sahni,,Data Integration,,,,,,,,,,,8-12 Years,,,,,,,,,,,,,,,"Data Integration , Snowflake",,JD LINK,Interview,,Discussion,Mail,,,,
+95,On Hold,BCG,Tanuj Sahni,,IT Data Modeler,,,,,,,,,,,,,,,,,,,,,,,,,,,,IT Data Modeler,Interview,,Discussion,Mail,,,,
+96,Deployed,BCG,Ankita Shekar,Digital Marketing,Email Marketing Executive,,,,,,,6-Dec-2023,,,,2-5 Years,8 LPA,Gurgaon (Hybrid),,,,,,,,,,,"Email Marketing, Email Layout, Online lead generation, Email campaigns, Email Marketing tools",,,,Email Marketing,Interview,,Discussion,Mail,,,,
+97,Deployed,BCG,Najma Hai,DBA,IT Database Senior Engineer,,,,,,,4-Dec-2023,,,,8-12 Years,19 LPA,Pan India,,,,,,,,,,,"MS SQL DBA, SQL Tuning, Cloud Services (AWS/Azure), T-SQL, Terraform",,,,IT Database Senior Engineer (MS SQL Server)_JD,IT Database Senior Enginer_Interview Question (Ahdar - Round 1),,,,,,,
+98,Deployed,BCG,Kishore Kunal,Digital Marketing,Builders Profile Role,,,,,,,1-Dec-2023,,,,,,Gurgaon,,,,,,,,,,,Cvent,,,,Builders Profile Role_BCG,Interview Questions,,,,,,,
+99,Deployed,BCG,Kaustubh Singh,Developer,BO Developer,,,,,,,17-Oct-2023,,,,8-12 Years,"(8-12 Years) -20 LPA
+(12+ Years) -24 LPA",Pan India,,,,,,,,,,,"SAP BO, IDT, SQL, Webi Reports, Cyrstal Reports, Business Objects, BOBJ",,"SAP BO, SQL, IDT, BOBJ",,BO Developer_JD,,,,,,,,
+100,Deployed,BCG,Gurdeep Singh,IT,IT Associate,,,,,,,29-Sep-2023,,,,2-5 Years,8 LPA,Gurgaon,,,,,,,,,,,"O365, Laptop Support, AD, Inventory Management, Windows & Desktop Support (Windows, MAC & Android etc), Basic Networking ",,"O365, IT Support, AD (Active Directory), Inventory Management, Windows, MAC, Basic Networking ",,IT Associate_JD.docx,,,,,,,,
+101,Deployed,BCG,Sonia Malik,IT,IT Specialist,,,,,,,26-Jul-2023,,,,6+ Years,,Gurgaon,,,,,,,,,,,,,,,IT Specialist.docx,,,,,,,,
+102,Deployed,BCG,Piyush Gupta,,Window Platform Engineer,,,,,,,7-Feb-2023,,,,,,WFH,,,,,,,,,,,Windows Server infrastructure + SCCM + Powershell + Windbg + WMI,,Windows Operating System + WMI + Powershell+ Windows Performance Toolkit,,Window Platform Engineer,,,,,,,,
+103,Deployed,BCG,George Stribley,IT,IT Network Security Engineer,,,,,,,18-Jan-2023,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+104,Deployed,BCG,Scott Gerber,Project Management,Project Manager,,,,,,,27-Oct-2022,,,,8+ Years,,,,,,,,,,,,,"Project management , IT Infrastructure , ITIL, ITSM , ServiceNow, Project Delivery, Project Planning, Project Execution, Prince 2 , CSM , PMP, ServiceNow",,,,Project Manager_BCG 27 Oct,,,,,,,,
+105,Deployed,BCG,Tomi / Scott,Project Management,Business Analyst,,,,,,,27-Oct-2022,,,,6+ Years,,,,,,,,,,,,,"Requirement Gathering, FRD, BRD, Gap Analysis, MS Visio, Buisness Analysis, IT Business Analyst",,,,Business Analyst - BCG 27 Oct,,,,,,,,
+106,Deployed,BCG,Chandan Vij,Developer,Business Object Developer/Analyst (Production Support),,,,,,,13-Apr-2022,,,,4-6 Years,,,,,,,,,,,,,"Business Object, SQL, BO Developer",,,,JD Link,,,Discussion,,,,,
+107,Deployed,BCG,Sheetal Yadav,Project Management,Email Marketing Executive,,,,,,,,,,,2-5 Years,8 LPA,Gurgaon (Hybrid),,,,,,,,,,,"Email Marketing, Email Layout, Online lead generation, Email campaigns, Email Marketing tools",,,,Email Marketing,Interview,,Discussion,Mail,,,,
+108,Deployed,BCG,Manu Sharma,L1/L2,Marketing Research Analyst,,,,,,,,,,,3-7 Years,8 LPA,Pan India,,,,,,,,,,,"Marketing Research, Project Primary Reserach, Secondary Research, Advanced Excel, Salesforce, CRM, Zoom info, Management, Stakeholder Management",,"Market/Marketing Research, Primary/Secondary Research, Salesforce/Zoominfo/CRM, Advanced Excel ",,Marketing Research Analyst_JD,,,,,,,,
+109,Deployed,BCG,Damanjeet Singh,Data Analytics,Data Analyst/Scientist,,,,,,,,,,,8+ Years,20 LPA,Gurgaon (Hybrid),,,,,,,,,,,"ETL Tools, Alteryx, Python, SQL, Data Science, ML, ",,"Python, ML, SQL, ETL",,Data Analyst,"Interview
+
+Data Analyst-Scientist_Interview Questions.pdf",,,,,,,
+110,Deployed,BCG,Ishan Dubey,Data Analytics,Data Science,,,,,,,,,,,5+ Years,,,,,,,,,,,,,"ETL Tools, Alteryx, Python, SQL",,"Data Visualization, Advance Excel",,JD Link,,,,,,,,
+111,Deployed,BCG,Ishan Dubey,Project Management,IT Operations Manager,,,,,,,,,,,8+ Years,,,,,,,,,,,,,"Global Support, Stakeholder Management, ITIL, ITSM, Procurement, ServiceNow",,"Global Support, ITIL, ITSM, ServiceNow",,IT Operations Manager_BCG,,,,,,,,
+112,Deployed,BCG,Surya Monga,IT,Technical/Desktop Support,,,,,,,,,,,3-7 Years,,,,,,,,,,,,,"ServiceNow Admin, Ticketing, Support, Adobe Creative",,,,Technical _ Desktop Support,,,,,,,,
+113,Deployed,BCG,Supriya Kaul,Data Analytics,Tableau/Alteryx Developer,,,,,,,,,,,5-8 Years,,,,,,,,,,,,,"Tableau , Alteryx , Snowflake , Sql writing, Sql, T-sql, Relational Databases , Business Intelligence , ETL , Data Visualisation",,"SQL, Tableau, Alteryx",,Data Analyst,Interview,,Discussion,Mail,,,,
+114,Deployed,BCG,Damanjeet Singh,Data Analytics,Sr. Data Analyst/Data Analyst,,,,,,,,,,,4-8 Years,,,,,,,,,,,,,"Tableau , Alteryx , Snowflake , Sql writing, Sql, T-sql, Relational Databases , Business Intelligence , ETL , Data Visualisation",,"SQL, Tableau",,Data Analyst.docx,Interview,,Discussion,Mail,,"(Tableau) AND (SQL) AND (Alteryx or Snowflake ) AND (Python or Scripting) AND Data Visualization  OR (Data Blending OR LOD), ",,
+115,Deployed,BCG,Michael,Project Management,Product Analyst,,,,,,,,,,,,,,,,,,,,,,,,"JIRA,Tableau,Agile",,JIRA,,Product Analyst_BCG,,,,,,,,
+116,Deployed,BCG,Tomi,Project Management,Project Manager,,,,,,,,,,,8-12 Years,,,,,,,,,,,,,"Project management , IT Infrastructure , ITIL, ITSM , ServiceNow, Project Delivery, Project Planning, Project Execution, Prince 2 , CSM , PMP",,IT Project Management,,Project Manager_BCG_Tomi,Interview,,Discussion,Mail,,,,
+117,Deployed,BCG,Ishan Dubey,Project Management,Project Manager,,,,,,,,,,,8-12 Years,,,,,,,,,,,,,"SCCM, Active Directory , Project management , IT Infrastructure , ITIL, ITSM , ServiceNow, Project Delivery",,"SCCM , AD",,Project Manager_Ishan Dubey,Interview,,Discussion,Mail,,,,
+118,Deployed,BCG,Manu Sharma,,Marketing Data and Support ,,,,,,,,,,,1-3 Years,,,,,,,,,,,,,"Secondary Research, Data Management, Advanced Excel, CRM, Marketing Data, Data Support Executive, Data Enrichment, Market Research",,"Excel , Secondary Research",,Marketing Data and Support,,,Discussion,,,,,
+119,Deployed,BCG,Aayushi Garg,,Junior Specialist,,,,,,,,,,,0-2 Years,,,,,,,,,,,,,"Private Equity, PIPE, Freshers",,Calling Exp,,Junior Specialist,Interview,,Discussion,Mail,,,,
+120,Deployed,BCG,Ishan Dubey,,ServiceNow Admin,,,,,,,,,,,,,,,,,,,,,,,,"ServiceNow Admin , SNow, Integration , ITIL , ITSM Change Management , Incident Management",,Admin + Integration,,ServiceNow Admin.docx,Interview,,Discussion,Mail,,,,
+121,Deployed,BCG,Supriya Kaul,Project Management,Technology Project Manager,,,,,,,,,,,8-12 Years,,,,,,,,,,,,,"Technical Project Manager , .Net , Application Development, Data Migration, Data Integration , Performane Monitoring , Project Management",,. Net,,Technical Project Manager,Interview,,Discussion,Mail,,,Interview,
+122,Deployed,BCG,Supriya Kaul,,Powershell,,,,,,,,,,,,,,,,,,,,,,,,,,,,JD LINK,Interview,,Discussion,Mail,,,,
+123,Deployed,BCG,Anil Thakur,,Finance System Associate,,,,,,,,,,,5-10 Years,,,,,,,,,,,,,"Hyperion , HFM , Oracle , Essbase , EPM , Oracle DRM , Oracle Financials , EPBCS, FDMEE",,"Hyperion, FDMEE",,JD LINK,Interview,,Discussion,Mail,,,,
+124,Deployed,BCG,Ishan Dubey,Project Management,Procurement IT Support,,,,,,,,,,,4+ Years,,,,,,,,,,,,,,,,,Procurement IT Support,Interview,,Discussion,Mail,,,,
+125,Deployed,BCG,Tamali Banerjee,Digital Marketing,MNE Service Advisor,,,,,,,,,,,,,,,,,,,,,,,,,,,,Service Advisor - Meetings & Event,,,,,,,,
+126,Deployed,BCG,Kishore Kunal,Digital Marketing,Digital Consultant,,,,,,,,,,,,,,,,,,,,,,,,,,,,Digital Consultant,,,,,,,,
+127,Deployed,BCG,Kishore Kunal,Digital Marketing,Event & Meeting Consultant,,,,,,,,,,,3-8 Years,,,,,,,,,,,,,Sitecore Technical Developer_JD.docx,,Event Website and Mobile Application,,Meeting _ Event Consultant,Interview,,Discussion,Mail,,,,
+128,Closed,BCG,Piyush Gupta,Cloud,MAC Endpoint Privilege Management Engineer,,,,,,,7-Feb-2023,,,,,,,,,,,,,,,,,Stakeholder  Management + BeyondTrust + C2 Proficiency + JAMF + ACSP + MacOS security,,CCA + C2 Proficiency,,MAC Endpoint Privilege Management Engineer,,,,,,,,
+129,Closed,BCG,Piyush Gupta,Cloud,EPM Beyond Trust Architect,,,,,,,7-Feb-2023,,,,,,,,,,,,,,,,,C2 Proficiency  + Security concepts (Windows OS & MacOS) + BeyondTrust + Python/Bash/PowerShell + SQL + Excel + ServiceNow,,Python/Bash/PowerShell + ServiceNow + Windows & Mac,,LARM - Architect II,,,,,,,,
+130,Closed,BCG,Piyush Gupta,Cloud,EPM Beyond Trust Engineer,,,,,,,7-Feb-2023,,,,,,,,,,,,,,,,,Windows Services & MacOS + C2 Proficiency + BeyondTrust/Cyberark + Python/Bash/PowerShell + SQL +Excel + ServiceNow + SCCM,,Python/Bash/PowerShell + ServiceNow + Windows & Mac,,LARM - Lead Engineer I,,,,,,,,
+131,Closed,BCG,Purnima Aggarwal,Data Analytics,Data Analyst (Tableau + SQL),,,,,,,23-Jan-2023,,,,,,,,,,,,,,,,,Tableau + SQL + Alteryx + Data Visualization + Data Analyst,,Tableau + SQL,,Data Analyst,,,,,,,,
+132,Closed,BCG,Judy Ong / Matt Claridge,,UX Research & Analysis,,,,,,,16-Jan-2023,,,,,,,,,,,,,,,,,,,,,UX Research & Analysis,,,,,,,,
+133,Closed,BCG,Tomi / Scott,,Communication Specialist,,,,,,,27-Oct-2022,,,,,,,,,,,,,,,,,,,,,Communication Specialist_,,,,,,,,
+134,Closed,BCG,Shan Mayo,Cloud,Secrets Management Engineer,,,,,,,17-Oct-2022,,,,5+ Years,,,,,,,,,,,,,"Kubernetes, Maven, Azure Key Vault, Hashicorp Vault, IaaS, PaaS, Azure",,"Azure Key Vault, Hashicorp Vault,",,Secrets Management Engineer,,,,,,,,
+135,Closed,BCG,David Boylan,Cloud,Cloud Developer / Lead,,,,,,,,,,,8-12 Years & 12+ Years,,Pan India,,,,,,,,,,,,,AWS OR Azure + ,,Cloud Developer,Interview Question,,Discussion ,,,,,
+136,Closed,BCG,Chandan Vij,Project Management,Finance System Team Lead (Supervisory Role),,,,,,,,,,,8-10 Years,,,,,,,,,,,,,"ServiceNow, Oracle EBS, Team Lead, Operations,",,"ServiceNow, Oracle EBS, Operations,",,Finance System Team Lead (Supervisor Role),,,,,,,,
+137,Closed,BCG,Chandan Vij,,Oracle EBS (Production Support),,,,,,,,,,,4+ Years,,,,,,,,,,,,,"Oracle, EBS, R12, Finance Modules",,"Oracle, EBS, R12",,Oracle EBS (Production Support)_BCG,,,,,,,,
+138,Closed,BCG,Rajneesh Kumar,DBA,Sr. IT Database Engineer,,,,,,,,,,,12+ Years,,,,,,,,,,,,,"SQL DBA, Database Administrator , MS- SQL Server, SQL, Oracle DBA , Python , Powershell , AWS , Azure , t-SQL",,"Powershell , t-SQL",,JD LINK,Interview,,Discussion,Mail,,,,
+139,Closed,BCG,John Larouch,,Mobile Operations Senior Engineer,,,,,,,,,,,6+ Years,,,,,,,,,,,,,Airwatch,,,,Mobile Operations Senior Engineer,Interview,,Discussion,Mail,,,,
+140,Closed,BCG,Jitendra Srivastava,Developer,Coupa Developer,,,,,,,,,,,,,,,,,,,,,,,,,,,,Coupa Developer,Interview,,Discussion,Mail,,,,
+141,Closed,BCG,Rajiv Nandwani,,BCM Assitant Manager,,,,,,,,,,,9-12 Years,,,,,,,,,,,,,"Business Continuity Management, Risk assessment, Disaster Management",,,,BCM Assitant Manager,Interview,,Discussion,Mail,,,,
+142,Closed,BCG,Rajiv Nandwani,,BCM - IT DR Coordinator,,,,,,,,,,,3-6 Years,,,,,,,,,,,,,,,,,BCM - IT DR Coordinator,Interview,,Discussion,Mail,,,,
+143,Closed,BCG,Jitendra Srivastava,Developer,Oracle Developer,,,,,,,,,,,5-7 Years,,,,,,,,,,,,,"Oeacle EBS , EFT , GP , AL , Procurment , Oracle Interfaces , Forms , Reports, Orac;e Technical Conultant , Oracle Financials",,Oracle Financials,,Oracle Developer,Interview,,Discussion,Mail,,,,
+144,Closed,BCG,Nitin Sharma,,Report Analyst,,,,,,,,,,,3-8 Years,,,,,,,,,,,,,"Financial Reporting , Data Blending , Data Visualization , Data Reporting tools",,"Advance Excel , Reporting Tools",,Report Analyst_Nitin Sharma,Interview,,Discussion,Mail,,,,
+145,Closed,BCG,Varun Purohit,,Pega Senior System Architect,,,,,,,,,,,,,,,,,,,,,,,,"Pega , PRPC , PRPC Implementation , Integration Patterns , Rest , Soap",,,,Pega Sr System Architect,Interview,,Discussion,Mail,,,,
+146,Closed,BCG,John Larouch,,Windows Operations Engineer (Data Analyst),,,,,,,,,,,,,,,,,,,,,,,,,,,,Windows Operations Engineer (Data Analyst),Interview,,Discussion,Mail,,,,
+147,Closed,BCG,John Larouch,,MS Office Senior Operations Engineer,,,,,,,,,,,,,,,,,,,,,,,,,,,,MS Office Senior Operations Engineer,Interview,,Discussion,Mail,,,,
+148,Closed,BCG,Jitendra Srivastava,,Software Engineer - Finance,,,,,,,,,,,5-10 Years,,,,,,,,,,,,,"PL/SQL, SQL Queries, Oracle Apps Technical, Oracle Reports, Forms, AP, INV , PO",,"Oracle , PL/SQL",,Software Engg Finanace_Jitender,Interview,,Discussion,Mail,,,,
+149,Closed,BCG,Jitendra Srivastava,,QA Engineer - Finance,,,,,,,,,,,,,,,,,,,,,,,,"Quality Assurance, Sellineum, Regression Testin, Automation Testing, Manual Testing, SQL, Database Testing",,,,JD LINK,Interview,,Discussion,Mail,,,,
+150,Closed,BCG,Jitendra Srivastava,,Product Analyst,,,,,,,,,,,,,,,,,,,,,,,,,,,,Product Analyst_BCG,Interview,,Discussion,Mail,,,,
+151,Closed,BCG,Rajneesh Kumar,Project Management,Business Analyst,,,,,,,,,,,,,,,,,,,,,,,,"Business Analyst, Requirement Gathering, User Stories, ERP, ETL, Project Management, SQL, Tableau, Reporting tools, Scrum Master, PMP, CSM, Prince2, CBAP",,,,Business Analyst - BCG 27 Oct,Interview,,Discussion,Mail,,,,
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+153,Working,G Story,Neena John,,Enterprise Solution Architect,,,,,,,7-Mar-2022,,,,15+ Years,,,,,,,,,,,,,,,,,Enterprise Solutions Architect 2022,Interview,,Discussion,Mail,,,,
+154,Working,,Neena John,,Backend Technical Lead (NodeJS),,,,,,,7-Mar-2022,,,,6+ Years,,,,,,,,,,,,,,,,,Backend Lead-NodeJS,Interview,,Discussion,Mail,,,,
+155,Working,,Neena John,,Frontend Technical Lead(Angular/React),,,,,,,7-Mar-2022,,,,6+ Years,,Bangalore,,,,,,,,,,,,,,,Front End Lead-AngularReact,Interview,,Discussion,Mail,,,,
+156,Working,,Neena John,,"Full Stack Lead (Angular/react, NodeJS)",,,,,,,7-Mar-2022,,,,6+ Years,,Bangalore,,,,,,,,,,,,,,,"Full Stack- Lead -Angular,React,NodeJS",Interview,,Discussion,Mail,,,,
+157,Working,,Neena John,,Backend Developer (NodeJS),,,,,,,7-Mar-2022,,,,3+ Years,,,,,,,,,,,,,,,,,Backend Developers-NodeJs,Interview,,Discussion,Mail,,,,
+158,Working,,Neena John,,Frontend Developer (Angular/React),,,,,,,7-Mar-2022,,,,3+ Years,,,,,,,,,,,,,,,,,Front End Developers-AngularReact,Interview,,Discussion,Mail,,,,
+159,Closed,,Neena John,,"Full stack Developer (Angular/react, NodeJS)",,,,,,,7-Mar-2022,,,,3+ Years,,Bangalore,,,,,,,,,,,,,,,"Full Stack- Developer-Angular,React,NodeJS",Interview,,Discussion,Mail,,,,
+160,Closed,,Neena John,,IT Business Analyst,,,,,,,,,,,3+ Years,,,,,,,,,,,,,,,,,IT Business Analyst,Interview,,Discussion,Mail,,,,
+161,Closed,,,,Software Architect ,,,,,,,,,,,,,,,,,,,,,,,,"software architect, node js , aws cloud , application architect , System Design, Application design , azure cloud , GCP , API , Rest , Angular , React , MYSQL , Javasript , Python ",,,,,Interview,,Discussion,Mail,,,,
+162,Closed,,,,Web Developer,,,,,,,,,,,,,,,,,,,,,,,,,,,,Click Here,Interview,,Discussion,Mail,,,,
+163,Deployed,,,,Technology Project Manager,,,,,,,,,,,,,,,,,,,,,,,,,,,,Click Here,Interview,,Discussion,Mail,,,,
+164,On Hold,,,,UX Designer,,,,,,,,,,,,,,,,,,,,,,,,,,,,Click Here,Interview,,Discussion,Mail,,,,
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+166,On Hold,Sopra Steria,,,General PM,,,,,,,14-May-2022,,,,10+ Years,,,,,,,,,,,,,Staffing Industry,,,,General PM.docx,,,,,,,,
+167,On Hold,,,,Service Delivery Lead,,,,,,,14-May-2022,,,,15-18 Years,,,,,,,,,,,,,Staffing Industry,,,,Service Delivery Lead_.docx,,,,,,,,
+168,On Hold,,,,UK Healthcare Recruitment,,,,,,,26-May-2022,,,,0.5-6 Years,,,,,,,,,,,,,,,,,,,,,,,,,
+169,On Hold,,,,UK/EU/IRELAND -IT Recruitment,,,,,,,26-May-2022,,,,0.5-6 Years,,,,,,,,,,,,,,,,,,,,,,,,,
+170,On Hold,,,,UK Non - IT Recruitment,,,,,,,26-May-2022,,,,0.5-6 Years,,,,,,,,,,,,,,,,,,,,,,,,,
+171,On Hold,,,,CRM (Recruitment Sales),,,,,,,26-May-2022,,,,0.5-6 Years,,,,,,,,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+173,On Hold,Valvoline,,,DMS Executive,,,,,,,,,,,2-4 Years,,,,,,,,,,,,,,,,,,,,,,,,,
+174,Deployed,,,,L1 Support Engineer,,,,,,,11-Jul-2022,,,,2-4 Years,,,,,,,,,,,,,,,,,,Question,,Questionairre/Discussion,,,,,
+175,Deployed,,Saurabh Sarkar,,Network Engineer,,,,,,,,,,,4-7 Years,,,,,,,,,,,,,"Network, Firewall, Switch, Router, ISP, LAN, WAN, MPLS, Zscaler, ",,"Firewall, Router, ISP, Switch",,,Questionnaire ,,,,,,,
+176,JD Awaited,,,,SAP ABAP Consultant,,,,,,,16-Jul-2022,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+177,Closed,,,,AGM - Data Analyst,,,,,,,21-Jun-2022,,,,10+ Years,,,,,,,,,,,,,"Data warehousing, Data management, SQL, Tableau, ETL Tools, SSIS, SSRS, Data Modelling",,,,,,,,,,,,
+178,Closed,,,,SAP Manager - FICO,,,,,,,22-Jun-2022,,,,7-8 Years,,,,,,,,,,,,,"SAP FICO, AA, SAP Implementation, GL, SD, MM",,,,,,,,,,,,
+179,Closed,,,,Operations Manager,,,,,,,23-Jun-2022,,,,10-12 Years,,,,,,,,,,,,,,,,,,,,,,,,,
+180,Closed,,,,SAP Administrate,,,,,,,24-Jun-2022,,,,7 to 8 Years,,,,,,,,,,,,,,,,,,,,,,,,,
+181,Closed,,,,Senior Manager – Network and security,,,,,,,25-Jun-2022,,,,7 to 9 Years,,,,,,,,,,,,,,,,,,,,,,,,,
+,,,,,SFDC,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+184,On Hold,Nokia,,,OCS ( Online charging system),,,,,,,,,,,5-10 Years,,,,,,,,,,,,,,,,,,,,,,,,,
+185,Working,,,,Data Analyst,,,,,,,,,,,,,,,,,,,,,,,,"HDFS, NOSQL, HIVE, Bash scripting, data extraction, data engineer",,"HDFS, data extraction, hive",,,,,,,,,,
+186,Working,,,,Network STP Engineer,,,,,,,`,,,,5-10 Years,,,,,,,,,,,,,"NetNumber STP, DRA, SS7, SCTP, SIGFW, DIGFW, Wireshark",,"NetNumber STP, DRA, SS7, SCTP",,JD LINK,,,,,,,,
+187,Working,,,,Cloud Architect,,,,,,,,,,,8-15 Years,,,,,,,,,,,,,"GCP, Google Cloud, Cloud Architecture, Data Analytics, Big Data, ETL, DWH",,,,JD LINK,,,,,,,,
+188,Working,,,,Process Consultant,,,,,,,,,,,,,,,,,,,,,,,,"Process Consultant,Process Designer,ITIL",,,,JD LINK,,,,,,,,
+189,Working,,,,Sr. Digital Operations Consultant,,,,,,,,,,,10+ Years,,,,,,,,,,,,,,,,,JD LINK,,,,,,,,
+190,Working,,,,Application Developer,,,,,,,,,,,5-8 Years,,,,,,,,,,,,,"HTML, Typescript, Nodejs,",,,,JD LINK,,,,,,,,
+191,Working,,,,Data Analyst,,,,,,,,,,,5-8 Years,,,,,,,,,,,,,"Tableau, SQL, Telecom, 2G, 3G, 4G, Volte",,,,JD LINK,,,Discussion,,,,,
+192,Working,,,,MNP Consultant,,,,,,,,,,,8-15 Years,,,,,,,,,,,,,,,,,JD LINK,,,,,,,,
+193,Working,,,,Bigdata Product Owner,,,,,,,,,,,8+ Years,,,,,,,,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+,,Portall,Ketan Maru,,Angular Dev.,,,,,,,,,,,3-5 Years,,,,,,,,,,,,,"Angular Developer, Frontend , UI , HTML , Reactjs, NodeJs, My SQl , SQL Server, Angular 7",,Angular 7+,,JD LINK,,,Discussion,Mail,,,,
+,,,Ketan Maru,,Angular Dev.(TL),,,,,,,,,,,8+ Years,,,,,,,,,,,,,,,,,JD LINK,Interview,,Discussion,Mail,,,,
+,,,Ketan Maru,,DB Developers,,,,,,,,,,,3-5 Years,,,,,,,,,,,,,,,,,JD LINK,Interview,,Discussion,Mail,,,,
+,,,Ketan Maru,,Mob App Dev ionic,,,,,,,,,,,2-6 Years,,,,,,,,,,,,,,,,,JD LINK,Interview,,Discussion,Mail,,,,
+,,,Ketan Maru,,Delivery Head,,,,,,,,,,,12+ Years,,,,,,,,,,,,,,,,,JD LINK,Interview,,Discussion,Mail,,,,
+,,,Ketan Maru,,Dot Net Dev,,,,,,,,,,,3-5 Years,,,,,,,,,,,,,,,,,JD LINK,Interview,,Discussion,Mail,,,,
+,,,Ketan Maru,,Tester Manual/ Auto,,,,,,,,,,,2-6 Years,,,,,,,,,,,,,,,,,JD LINK,Interview,,Discussion,Mail,,,,
+,,,Ketan Maru,,IIB / ESB / API,,,,,,,,,,,2-5 Years,,,,,,,,,,,,,,,,,JD LINK,Interview,,Discussion,Mail,,,,
+,,Airtel,Udyaan Srivastava,,Discussion,,,,,,,,,,,,,,,,,,,,,,,,"Requirement Gathering, BRD, Business Requirenment Document, Scrum, Kanban, SQL, Business Analyst",,,,JD LINK,Interview,,Discussion,Mail,,,,
+,,,Udyaan Srivastava,,QA Engineer,,,,,,,,,,,,,,,,,,,,,,,,"ETL Testing , Database Testing, Bigdata Testing, Backend Testing, Quality Assurance, Linux OS, Linux Scripting, SQL, QA , Test Analysis, Functional Testing, API Testing, Unix, Automation Testing  ",,"SQL, Linux, Database Testing, Unix
+
+(QA or Software Tester) AND (Database Testing or ETL Testing) AND (Linux or Unix) AND (SQL), ",,JD LINK,Interview,,Discussion,Mail,,,,
+,,,Udyaan Srivastava,,Tech Lead,,,,,,,,,,,,,,,,,,,,,,,,"Big Data, Hadoop, Hive, Pig, OOzie , Java, Python, Grafana, Ganglia, NoSQL, MOngoDB, MySQL, Spark, Map Reduce, Linux, HDFS, Hive, C, C++, Data Structure, Algorithm",,"Hadoop, Big Data, Hadoop Architecture, C, C++, Data Structure, Algorithm
+
+(Big Data Developer or Hadoop Developer) AND (Hadoop or Hive or, Pig or Oozie or Map Reduce or Spark) AND (Python or Java or Scala or C++) AND (Postgre SQL or, r MYSQL or NoSQL or Hbase or MongoDB) or Linux or HDFS, ",,JD LINK,Interview,,Discussion,Mail,,,,
+,,,Udyaan Srivastava,,AbInitio Developer,,,,,,,,,,,,,,,,,,,,,,,,"AbInitio Developer, Unix Shell Scripting, SQL, ETL, ETL Tools, Data Warehousing, Hive, Hadoop",,,,JD LINK,Interview,,Discussion,Mail,,,,
+,,IBM,,,Big Data (Scala),,,,,,,,,,,,,,,,,,,,,,,,,,,,Click Here,Interview,,Discussion,Mail,,,,
+,,,,,Sybase DBA,,,,,,,,,,,,,,,,,,,,,,,,,,,,Click Here,Interview,,Discussion,Mail,,,,
+,,,,,Informatica Admin,,,,,,,,,,,,,,,,,,,,,,,,,,,,Click Here,Interview,,Discussion,Mail,,,,
+,,,,,Abinitio Developer,,,,,,,,,,,,,,,,,,,,,,,,"AbInitio Developer , Metafile System , Unix Shell Scripting, ETL",,,,Click Here,Interview,,Discussion,Mail,,,,
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Interview,,,,,,,
+,,IWS,Pankaj Dhankhar,,HR Manager ,,,,,,,,,,,,,Noida (Hybrid),,,,,,,,,,,,,,,,,,,,,,,
+,,IWS,Pankaj Dhankhar,,IT Recruiter,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+,,IWS,Pankaj Patial,,Accounts Executive,,,,,,,,,,,,,Noida,,,,,,,,,,,,,,,,,,,,,,,
+,,IWS,Ssathish Sir,,HR Compliance,,,,,,,,,,,,,"Saket, Delhi",,,,,,,,,,,,,,,,,,,,,,,
+,,IWS,Pankaj Dhankhar,,HR Executive,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+,,IWS,Pankaj Dhankhar,,HR Recruiter,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+,,IWS,Pankaj Dhankhar,,Sr IT Recruiter,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+,,IWS,Pankaj Dhankhar,,HR Recruitment Manager,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+,,IWS,Pankaj Dhankhar,,HR Generalist,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+,,IWS,Jagdish Pandey,,MIS Executive,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+,,,,,HR Operations Manager,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+,,IWS,,,HRBP ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+,,,,,Learning & Development,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+,,Red Hat,,,Red Hat (Ansible Automation),,,,,,,,,,,,,Nigeria,,,,,,,,,,,,,,,,,,,,,,,

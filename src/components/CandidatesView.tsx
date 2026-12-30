@@ -388,9 +388,9 @@ export function CandidatesView({
   const showOwnerCol = hasAllScope || buildOptions.ownerName.length > 1;
 
   return (
-    <div className="space-y-2.5">
+    <div className="lg:h-full lg:min-h-0 flex flex-col gap-2.5">
       {/* Compact Header & Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-baseline gap-2.5 min-w-0">
           <h1 className="text-lg font-semibold tracking-tight text-[#0F172A] whitespace-nowrap">
             {hasAllScope ? 'Master Candidate Database' : 'My Candidates'}
@@ -506,7 +506,7 @@ export function CandidatesView({
 
       {/* Bulk Action Toolbar */}
       {selectedIds.length > 0 && (
-        <div className="sticky top-14 z-30 bg-[#EFF6FF] border border-[#93C5FD] rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="shrink-0 bg-[#EFF6FF] border border-[#93C5FD] rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#1D4ED8] tabular-nums">
             <CheckSquare className="w-4 h-4" />
             <span>
@@ -557,7 +557,7 @@ export function CandidatesView({
       )}
 
       {/* Full-Width High-Density Table with Frozen Left Columns */}
-      <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+      <div className="flex-1 min-h-[260px] lg:min-h-0 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden flex flex-col">
         {error ? (
           <div className="p-6 text-sm text-[#B91C1C]">{error}</div>
         ) : loading ? (
@@ -582,7 +582,7 @@ export function CandidatesView({
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto max-h-[calc(100vh-195px)]">
+          <div className="flex-1 min-h-0 overflow-auto">
             <table className="w-full text-left border-collapse">
               <thead className="sticky top-0 z-20 bg-[#F8FAFC]">
                 <tr className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B] border-b border-[#E2E8F0]">

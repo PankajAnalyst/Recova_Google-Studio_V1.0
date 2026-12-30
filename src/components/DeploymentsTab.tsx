@@ -190,9 +190,9 @@ export function DeploymentsTab({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
       {/* KPI Rollup Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 shrink-0">
         <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
           <div className="text-[11px] font-medium text-[#64748B]">Active Deployments</div>
           <div className="text-2xl font-semibold font-mono tabular-nums text-[#0F172A] mt-1">
@@ -231,7 +231,7 @@ export function DeploymentsTab({
       </div>
 
       {/* Filters & Action */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-2 shrink-0">
         <div className="flex items-center gap-5">
           {STATUS_TABS.map((t) => (
             <button
@@ -267,10 +267,10 @@ export function DeploymentsTab({
       </div>
 
       {/* Table */}
-      <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="flex-1 min-h-[260px] lg:min-h-0 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden flex flex-col">
+        <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
+            <thead className="bg-[#F0F4F9] border-b border-[#DDE3EA] sticky top-0 z-10">
               <tr className="text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
                 <th className="px-4 py-2.5">Consultant</th>
                 <th className="px-3 py-2.5">Client · Role</th>

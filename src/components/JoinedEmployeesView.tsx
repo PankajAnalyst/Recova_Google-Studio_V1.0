@@ -85,8 +85,8 @@ export function JoinedEmployeesView({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="lg:h-full lg:min-h-0 flex flex-col gap-3">
+      <div className="shrink-0 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">Joined Employees</h1>
           <p className="text-sm text-[#64748B] mt-0.5">
@@ -110,7 +110,7 @@ export function JoinedEmployeesView({
       </div>
 
       {/* Status tabs */}
-      <div className="flex items-center gap-5 border-b border-[#E2E8F0]">
+      <div className="shrink-0 flex items-center gap-5 border-b border-[#E2E8F0]">
         {STATUS_TABS.map((tab) => (
           <button
             key={tab}
@@ -126,7 +126,7 @@ export function JoinedEmployeesView({
         ))}
       </div>
 
-      <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+      <div className="flex-1 min-h-[240px] lg:min-h-0 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden flex flex-col">
         {error ? (
           <div className="p-6 text-sm text-[#B91C1C]">{error}</div>
         ) : loading ? (
@@ -143,10 +143,10 @@ export function JoinedEmployeesView({
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="flex-1 min-h-0 overflow-auto">
             <table className="w-full text-left border-collapse">
-              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
-                <tr className="text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
+              <thead className="sticky top-0 z-10 bg-[#F0F4F9] border-b border-[#DDE3EA]">
+                <tr className="text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
                   <th className="px-4 py-2.5">Code</th>
                   <th className="px-3 py-2.5">Employee</th>
                   <th className="px-3 py-2.5">Client · Designation</th>

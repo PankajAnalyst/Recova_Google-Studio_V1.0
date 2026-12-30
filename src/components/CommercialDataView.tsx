@@ -61,8 +61,8 @@ export function CommercialDataView({
   }, [loadAll]);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="lg:h-full lg:min-h-0 flex flex-col gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-4 shrink-0">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">Commercial Data</h1>
           <p className="text-sm text-[#64748B] mt-0.5">
@@ -98,34 +98,38 @@ export function CommercialDataView({
       </div>
 
       {error ? (
-        <div className="bg-white border border-[#FECACA] rounded-lg p-6 text-sm text-[#B91C1C]">
+        <div className="bg-white border border-[#FECACA] rounded-lg p-6 text-sm text-[#B91C1C] shrink-0">
           {error}
         </div>
       ) : loading ? (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-          <div className="xl:col-span-8 h-96 bg-white border border-[#E2E8F0] rounded-lg animate-pulse" />
-          <div className="xl:col-span-4 h-96 bg-white border border-[#E2E8F0] rounded-lg animate-pulse" />
+        <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <div className="xl:col-span-8 min-h-80 bg-white border border-[#E2E8F0] rounded-lg animate-pulse" />
+          <div className="xl:col-span-4 min-h-80 bg-white border border-[#E2E8F0] rounded-lg animate-pulse" />
         </div>
       ) : tab === 'rates' ? (
-        <RateCardsTab
-          rateCards={rateCards}
-          canEdit={permission.canEdit}
-          canDelete={permission.canDelete}
-          canExport={permission.canExport}
-          onMutated={loadAll}
-          onNotify={onNotify}
-        />
+        <div className="flex-1 min-h-0 flex flex-col">
+          <RateCardsTab
+            rateCards={rateCards}
+            canEdit={permission.canEdit}
+            canDelete={permission.canDelete}
+            canExport={permission.canExport}
+            onMutated={loadAll}
+            onNotify={onNotify}
+          />
+        </div>
       ) : (
-        <DeploymentsTab
-          deployments={deployments}
-          summary={summary}
-          rateCards={rateCards}
-          joinedEmployees={joinedEmployees}
-          canEdit={permission.canEdit}
-          canDelete={permission.canDelete}
-          onMutated={loadAll}
-          onNotify={onNotify}
-        />
+        <div className="flex-1 min-h-0 flex flex-col">
+          <DeploymentsTab
+            deployments={deployments}
+            summary={summary}
+            rateCards={rateCards}
+            joinedEmployees={joinedEmployees}
+            canEdit={permission.canEdit}
+            canDelete={permission.canDelete}
+            onMutated={loadAll}
+            onNotify={onNotify}
+          />
+        </div>
       )}
     </div>
   );

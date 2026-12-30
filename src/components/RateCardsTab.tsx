@@ -198,10 +198,10 @@ export function RateCardsTab({
   };
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+    <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
       {/* Left: Master Rate Cards Table */}
-      <section className="xl:col-span-8 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
-        <div className="p-3.5 border-b border-[#E2E8F0] flex flex-wrap items-center gap-2.5">
+      <section className="xl:col-span-8 min-h-[300px] xl:min-h-0 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden flex flex-col">
+        <div className="p-3.5 border-b border-[#E2E8F0] flex flex-wrap items-center gap-2.5 shrink-0">
           <select
             value={clientFilter}
             onChange={(e) => setClientFilter(e.target.value)}
@@ -267,9 +267,9 @@ export function RateCardsTab({
           </div>
         </div>
 
-        <div className="overflow-x-auto max-h-[640px]">
+        <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] sticky top-0 z-10">
+            <thead className="bg-[#F0F4F9] border-b border-[#DDE3EA] sticky top-0 z-10">
               <tr className="text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
                 <th className="px-3 py-2.5 text-right w-10">#</th>
                 <th className="px-3 py-2.5">Client</th>
@@ -353,14 +353,14 @@ export function RateCardsTab({
             </tbody>
           </table>
         </div>
-        <div className="px-4 py-2.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-between text-[11px] text-[#64748B]">
+        <div className="px-4 py-2.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-between text-[11px] text-[#64748B] shrink-0">
           <span className="font-mono tabular-nums">{filtered.length} rate slabs shown</span>
           <span>Bill (Yr) = Daily Rate × 264 billable days ÷ 1,00,000</span>
         </div>
       </section>
 
       {/* Right: Side-by-Side Comparison + Rate Benchmark Bar Chart */}
-      <div className="xl:col-span-4 space-y-4">
+      <div className="xl:col-span-4 xl:min-h-0 xl:overflow-y-auto space-y-4 pr-0.5">
         {/* Comparison Card A */}
         <ComparisonCard
           title="Benchmark A"

@@ -243,8 +243,8 @@ export function AdminPanelView({
     : 0;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="lg:h-full lg:min-h-0 flex flex-col gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 shrink-0">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">Admin Panel</h1>
           <p className="text-sm text-[#64748B] mt-0.5">
@@ -261,7 +261,7 @@ export function AdminPanelView({
       </div>
 
       {/* Sub-tabs */}
-      <div className="flex items-center gap-6 border-b border-[#E2E8F0]">
+      <div className="flex items-center gap-6 border-b border-[#E2E8F0] shrink-0">
         {(
           [
             ['access', `Users & Permissions (${usersList.length})`],
@@ -284,22 +284,22 @@ export function AdminPanelView({
       </div>
 
       {error ? (
-        <div className="bg-white border border-[#FECACA] rounded-lg p-6 text-sm text-[#B91C1C]">
+        <div className="bg-white border border-[#FECACA] rounded-lg p-6 text-sm text-[#B91C1C] shrink-0">
           {error}
         </div>
       ) : loading ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-4 h-72 bg-white border border-[#E2E8F0] rounded-lg animate-pulse" />
-          <div className="lg:col-span-8 h-96 bg-white border border-[#E2E8F0] rounded-lg animate-pulse" />
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-4 min-h-72 bg-white border border-[#E2E8F0] rounded-lg animate-pulse" />
+          <div className="lg:col-span-8 min-h-80 bg-white border border-[#E2E8F0] rounded-lg animate-pulse" />
         </div>
       ) : subTab === 'access' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           {/* User Directory */}
-          <section className="lg:col-span-4 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#E2E8F0] text-xs font-semibold text-[#0F172A]">
+          <section className="lg:col-span-4 min-h-[220px] lg:min-h-0 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden flex flex-col">
+            <div className="px-4 py-3 border-b border-[#E2E8F0] text-xs font-semibold text-[#0F172A] shrink-0">
               Team Directory
             </div>
-            <div className="divide-y divide-[#E2E8F0]">
+            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#E2E8F0]">
               {usersList.map((u) => {
                 const selected = u.id === selectedUserId;
                 return (
@@ -342,12 +342,12 @@ export function AdminPanelView({
           </section>
 
           {/* Permission Matrix Editor */}
-          <section className="lg:col-span-8 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+          <section className="lg:col-span-8 min-h-[300px] lg:min-h-0 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden flex flex-col">
             {!selectedUser || !draftPerms ? (
               <div className="p-8 text-sm text-[#64748B]">Select a team member to configure access.</div>
             ) : (
-              <div>
-                <div className="px-5 py-4 border-b border-[#E2E8F0] flex flex-wrap items-start justify-between gap-4">
+              <div className="flex-1 min-h-0 flex flex-col">
+                <div className="px-5 py-3.5 border-b border-[#E2E8F0] flex flex-wrap items-start justify-between gap-4 shrink-0">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <Shield className="w-4 h-4 text-[#1D4ED8]" />
@@ -387,13 +387,13 @@ export function AdminPanelView({
                   </div>
                 </div>
 
-                <div className="px-5 py-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs text-[#475569]">
+                <div className="px-5 py-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs text-[#475569] shrink-0">
                   {ROLE_PRESET_META[draftPreset].description}
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className="flex-1 min-h-0 overflow-auto">
                   <table className="w-full text-left border-collapse">
-                    <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
+                    <thead className="bg-[#F0F4F9] border-b border-[#DDE3EA] sticky top-0 z-10">
                       <tr className="text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
                         <th className="px-5 py-2.5">Module</th>
                         <th className="px-3 py-2.5 text-center">View</th>
@@ -501,7 +501,7 @@ export function AdminPanelView({
                   </table>
                 </div>
 
-                <div className="px-5 py-3.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
+                <div className="px-5 py-3 bg-[#F8FAFC] border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3 shrink-0">
                   <button
                     onClick={handleResetDefaults}
                     disabled={saving}
@@ -523,7 +523,7 @@ export function AdminPanelView({
           </section>
         </div>
       ) : subTab === 'invites' ? (
-        <section className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+        <section className="flex-1 min-h-[240px] lg:min-h-0 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden flex flex-col">
           {invites.length === 0 ? (
             <div className="p-10 text-center space-y-2">
               <p className="text-sm font-medium text-[#0F172A]">No pending access invites</p>
@@ -532,45 +532,47 @@ export function AdminPanelView({
               </p>
             </div>
           ) : (
-            <table className="w-full text-left border-collapse">
-              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
-                <tr className="text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
-                  <th className="px-5 py-2.5">Name</th>
-                  <th className="px-3 py-2.5">Email</th>
-                  <th className="px-3 py-2.5">Assigned Preset</th>
-                  <th className="px-3 py-2.5">Created</th>
-                  <th className="px-5 py-2.5 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
-                {invites.map((inv) => (
-                  <tr key={inv.id} className="h-11">
-                    <td className="px-5 py-2 text-xs font-medium text-[#0F172A]">{inv.fullName}</td>
-                    <td className="px-3 py-2 text-xs text-[#475569]">{inv.email}</td>
-                    <td className="px-3 py-2 text-xs text-[#0F172A]">
-                      {ROLE_PRESET_META[inv.rolePreset as RolePreset]?.label || inv.rolePreset}
-                    </td>
-                    <td className="px-3 py-2 text-xs font-mono tabular-nums text-[#64748B]">
-                      {formatDateShort(inv.createdAt.slice(0, 10))}
-                    </td>
-                    <td className="px-5 py-2 text-right">
-                      <button
-                        onClick={() => handleDeleteInvite(inv.id)}
-                        className="p-1.5 text-[#94A3B8] hover:text-[#B91C1C] cursor-pointer"
-                        title="Remove invite"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
+            <div className="flex-1 min-h-0 overflow-auto">
+              <table className="w-full text-left border-collapse">
+                <thead className="bg-[#F0F4F9] border-b border-[#DDE3EA] sticky top-0 z-10">
+                  <tr className="text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
+                    <th className="px-5 py-2.5">Name</th>
+                    <th className="px-3 py-2.5">Email</th>
+                    <th className="px-3 py-2.5">Assigned Preset</th>
+                    <th className="px-3 py-2.5">Created</th>
+                    <th className="px-5 py-2.5 text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F0]">
+                  {invites.map((inv) => (
+                    <tr key={inv.id} className="h-11">
+                      <td className="px-5 py-2 text-xs font-medium text-[#0F172A]">{inv.fullName}</td>
+                      <td className="px-3 py-2 text-xs text-[#475569]">{inv.email}</td>
+                      <td className="px-3 py-2 text-xs text-[#0F172A]">
+                        {ROLE_PRESET_META[inv.rolePreset as RolePreset]?.label || inv.rolePreset}
+                      </td>
+                      <td className="px-3 py-2 text-xs font-mono tabular-nums text-[#64748B]">
+                        {formatDateShort(inv.createdAt.slice(0, 10))}
+                      </td>
+                      <td className="px-5 py-2 text-right">
+                        <button
+                          onClick={() => handleDeleteInvite(inv.id)}
+                          className="p-1.5 text-[#94A3B8] hover:text-[#B91C1C] cursor-pointer"
+                          title="Remove invite"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
       ) : (
-        <section className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
-          <div className="divide-y divide-[#E2E8F0]">
+        <section className="flex-1 min-h-[240px] lg:min-h-0 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden flex flex-col">
+          <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#E2E8F0]">
             {logs.length === 0 ? (
               <div className="p-8 text-xs text-[#64748B]">No audit entries recorded yet.</div>
             ) : (

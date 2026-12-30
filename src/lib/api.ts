@@ -11,16 +11,35 @@ export interface ClientItem {
 
 export interface OpeningItem {
   id: number;
+  serialNo: number | null;
   clientId: number;
   clientName: string;
   profileName: string;
   hiringManager: string | null;
+  profileCategory: string | null;
+  hiringReason: string | null;
+  difficultyLevel: string | null;
   requiredSkills: string | null;
+  mustHaveSkills: string | null;
+  softwareVersions: string | null;
+  keywords: string | null;
+  positionLocation: string | null;
+  workLocation: string | null;
   jobLocation: string | null;
   workMode: string | null;
+  experienceBand: string | null;
+  budgetText: string | null;
   headcount: number;
   budgetMaxLpa: number | null;
-  status: 'Open' | 'On Hold' | 'Closed' | 'Filled';
+  requestDate: string | null;
+  closingDate: string | null;
+  statusChangeDate: string | null;
+  jdLink: string | null;
+  interviewQuestionsLink: string | null;
+  clientDiscussionLink: string | null;
+  mailFormatLink: string | null;
+  sampleResumes: string | null;
+  status: string;
   replacementForEmployeeId: number | null;
   candidateCount: number;
   joinedCount: number;

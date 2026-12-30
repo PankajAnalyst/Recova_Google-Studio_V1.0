@@ -141,8 +141,8 @@ export function OffersView({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="lg:h-full lg:min-h-0 flex flex-col gap-3">
+      <div className="shrink-0 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">
             Offers &amp; Pre-Onboarding DOJ
@@ -159,7 +159,7 @@ export function OffersView({
         />
       </div>
 
-      <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+      <div className="flex-1 min-h-[240px] lg:min-h-0 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden flex flex-col">
         {error ? (
           <div className="p-6 text-sm text-[#B91C1C]">{error}</div>
         ) : loading ? (
@@ -176,10 +176,10 @@ export function OffersView({
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="flex-1 min-h-0 overflow-auto">
             <table className="w-full text-left border-collapse">
-              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
-                <tr className="text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
+              <thead className="sticky top-0 z-10 bg-[#F0F4F9] border-b border-[#DDE3EA]">
+                <tr className="text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
                   <th className="px-4 py-2.5">Candidate</th>
                   <th className="px-3 py-2.5">Client · Role</th>
                   <th className="px-3 py-2.5 text-right">Offered CTC</th>

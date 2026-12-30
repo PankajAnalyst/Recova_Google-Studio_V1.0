@@ -250,9 +250,9 @@ export function ClientInterviewTrackerView({
   const colCount = 9;
 
   return (
-    <div className="space-y-4">
+    <div className="lg:h-full lg:min-h-0 flex flex-col gap-2.5">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="shrink-0 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-lg font-bold tracking-tight text-[#0F172A]">
             Client Interview Tracker
@@ -294,7 +294,7 @@ export function ClientInterviewTrackerView({
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2">
+      <div className="shrink-0 grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2">
         {kpis.map((k) => {
           const active = bucket === k.filter;
           return (
@@ -315,7 +315,7 @@ export function ClientInterviewTrackerView({
       </div>
 
       {/* Filter & Group By Bar */}
-      <div className="bg-white border border-[#E2E8F0] rounded-lg p-3 flex flex-wrap items-center gap-2.5">
+      <div className="shrink-0 bg-white border border-[#E2E8F0] rounded-lg p-2.5 flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input
@@ -385,7 +385,7 @@ export function ClientInterviewTrackerView({
 
       {/* Bulk Status Toolbar */}
       {selectedIds.length > 0 && permission.canEdit && (
-        <div className="sticky top-14 z-20 bg-[#EFF6FF] border border-[#93C5FD] rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="shrink-0 bg-[#EFF6FF] border border-[#93C5FD] rounded-lg px-4 py-2 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#1D4ED8] tabular-nums">
             <CheckSquare className="w-4 h-4" />
             <span>
@@ -420,11 +420,11 @@ export function ClientInterviewTrackerView({
       )}
 
       {/* Table */}
-      <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="flex-1 min-h-[260px] lg:min-h-0 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden flex flex-col">
+        <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+            <thead className="sticky top-0 z-10 bg-[#F0F4F9]">
+              <tr className="border-b border-[#DDE3EA] text-[10px] font-semibold uppercase tracking-wider text-[#475569]">
                 <th className="w-9 py-2.5 px-3">
                   <input
                     type="checkbox"

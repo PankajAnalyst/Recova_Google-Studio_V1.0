@@ -163,6 +163,88 @@ export const INTERVIEW_DECISIONS = [
 
 export type InterviewDecision = (typeof INTERVIEW_DECISIONS)[number];
 
+export const OPENING_STATUS_OPTIONS = [
+  'Will Start',
+  'Working',
+  'JD Awaited',
+  'Offered Yet to Join',
+  'On Hold',
+  'Deployed',
+  'Replaced',
+  'Closed',
+] as const;
+
+export type OpeningStatus = (typeof OPENING_STATUS_OPTIONS)[number];
+
+const ACTIVE_OPENING_STATUSES = new Set<string>([
+  'Open',
+  'Will Start',
+  'Working',
+  'JD Awaited',
+  'Offered Yet to Join',
+]);
+
+export function isActiveOpeningStatus(status: string | null | undefined): boolean {
+  return ACTIVE_OPENING_STATUSES.has((status || '').trim());
+}
+
+export function getOpeningStatusTone(status: string | null | undefined): string {
+  switch ((status || '').trim()) {
+    case 'Working':
+    case 'Open':
+      return 'bg-[#E8F0FE] text-[#1967D2] border-[#BFDBFE]';
+    case 'Will Start':
+      return 'bg-[#EEF2FF] text-[#4F46E5] border-[#C7D2FE]';
+    case 'JD Awaited':
+      return 'bg-[#FFF7ED] text-[#C2410C] border-[#FED7AA]';
+    case 'Offered Yet to Join':
+      return 'bg-[#F0FDFA] text-[#0F766E] border-[#99F6E4]';
+    case 'On Hold':
+      return 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]';
+    case 'Deployed':
+    case 'Filled':
+      return 'bg-[#ECFDF5] text-[#15803D] border-[#BBF7D0]';
+    case 'Replaced':
+      return 'bg-[#F5F3FF] text-[#6D28D9] border-[#DDD6FE]';
+    case 'Closed':
+      return 'bg-[#F1F5F9] text-[#475569] border-[#CBD5E1]';
+    default:
+      return 'bg-[#F1F5F9] text-[#475569] border-[#DDE3EA]';
+  }
+}
+
+export const PROFILE_CATEGORY_OPTIONS = [
+  'Developer',
+  'Data Analytics',
+  'Data Engineering',
+  'Cloud',
+  'DevOps',
+  'DBA',
+  'QA',
+  'L1/L2 Support',
+  'IT',
+  'SCCM',
+  'Project Management',
+  'Digital Marketing',
+  'HR / Operations',
+  'Other',
+] as const;
+
+export const HIRING_REASON_OPTIONS = ['New Hiring', 'Replacement'] as const;
+
+export const DIFFICULTY_LEVEL_OPTIONS = ['Easy', 'Moderate', 'Difficult'] as const;
+
+export function isSafeHttpUrl(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  const trimmed = raw.trim();
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export interface SlaResult {
   daysInStage: number;
   level: 'ok' | 'warning' | 'overdue' | 'none';

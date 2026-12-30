@@ -203,8 +203,8 @@ export function CsvImportView({ onMutated, onNotify, permissions }: CsvImportVie
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="lg:h-full lg:min-h-0 flex flex-col gap-3.5">
+      <div className="flex flex-wrap items-end justify-between gap-3 shrink-0">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">
             Bulk Import Hub
@@ -241,7 +241,7 @@ export function CsvImportView({ onMutated, onNotify, permissions }: CsvImportVie
       </div>
 
       {hubTab === 'templates' ? (
-        <div className="space-y-6">
+        <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 space-y-5 pb-2">
           {groupedModules.map((group) => {
             const meta = CATEGORY_META[group.category];
             return (
@@ -340,11 +340,11 @@ export function CsvImportView({ onMutated, onNotify, permissions }: CsvImportVie
           </div>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="flex-1 min-h-0 flex flex-col gap-3.5">
           {/* Legacy 81-col Dropzone */}
           <div
             onClick={() => inputRef.current?.click()}
-            className="bg-white border border-dashed border-[#CBD5E1] hover:border-[#1A73E8] rounded-xl p-8 text-center cursor-pointer transition-colors"
+            className="shrink-0 bg-white border border-dashed border-[#CBD5E1] hover:border-[#1A73E8] rounded-xl p-6 text-center cursor-pointer transition-colors"
           >
             <input
               ref={inputRef}
@@ -369,7 +369,7 @@ export function CsvImportView({ onMutated, onNotify, permissions }: CsvImportVie
           </div>
 
           {summary && (
-            <div className="bg-white border border-[#BBF7D0] rounded-lg p-5 space-y-2">
+            <div className="shrink-0 bg-white border border-[#BBF7D0] rounded-lg p-5 space-y-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-[#15803D]">
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Import Complete</span>
@@ -390,8 +390,8 @@ export function CsvImportView({ onMutated, onNotify, permissions }: CsvImportVie
           )}
 
           {rows.length > 0 && (
-            <div className="bg-white border border-[#DDE3EA] rounded-lg overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-[#DDE3EA] bg-[#F6F8FC] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex-1 min-h-[260px] lg:min-h-0 bg-white border border-[#DDE3EA] rounded-lg overflow-hidden flex flex-col">
+              <div className="shrink-0 px-5 py-3.5 border-b border-[#DDE3EA] bg-[#F6F8FC] flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3 text-xs text-[#475569]">
                   <FileSpreadsheet className="w-4 h-4 text-[#1A73E8]" />
                   <span className="font-mono tabular-nums font-medium text-[#0F172A]">
@@ -418,9 +418,9 @@ export function CsvImportView({ onMutated, onNotify, permissions }: CsvImportVie
                   {importing ? progressText || 'Importing...' : `Import ${validRows.length} Valid Rows`}
                 </button>
               </div>
-              <div className="overflow-x-auto max-h-[420px]">
+              <div className="flex-1 min-h-0 overflow-auto">
                 <table className="w-full text-left border-collapse">
-                  <thead className="bg-[#F0F4F9] border-b border-[#DDE3EA] sticky top-0">
+                  <thead className="bg-[#F0F4F9] border-b border-[#DDE3EA] sticky top-0 z-10">
                     <tr className="text-[11px] font-medium uppercase tracking-wide text-[#475569]">
                       <th className="px-4 py-2">#</th>
                       <th className="px-3 py-2">Candidate</th>

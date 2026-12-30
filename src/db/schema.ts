@@ -34,17 +34,36 @@ export const openings = pgTable(
   'openings',
   {
     id: serial('id').primaryKey(),
+    serialNo: integer('serial_no'),
     clientId: integer('client_id')
       .references(() => clients.id)
       .notNull(),
     profileName: text('profile_name').notNull(),
+    profileCategory: text('profile_category'),
     hiringManager: text('hiring_manager'),
+    hiringReason: text('hiring_reason'),
+    difficultyLevel: text('difficulty_level'),
     requiredSkills: text('required_skills'),
+    mustHaveSkills: text('must_have_skills'),
+    softwareVersions: text('software_versions'),
+    keywords: text('keywords'),
     jobLocation: text('job_location'),
+    positionLocation: text('position_location'),
+    workLocation: text('work_location'),
     workMode: text('work_mode').default('Hybrid'),
     headcount: integer('headcount').notNull().default(1),
+    experienceBand: text('experience_band'),
+    budgetText: text('budget_text'),
     budgetMaxLpa: numeric('budget_max_lpa', { precision: 10, scale: 2 }),
-    status: text('status').notNull().default('Open'), // 'Open' | 'On Hold' | 'Closed' | 'Filled'
+    status: text('status').notNull().default('Working'), // 8 exact sheet statuses (+ legacy 'Open')
+    requestDate: text('request_date'),
+    closingDate: text('closing_date'),
+    statusChangeDate: text('status_change_date'),
+    jdLink: text('jd_link'),
+    interviewQuestionsLink: text('interview_questions_link'),
+    clientDiscussionLink: text('client_discussion_link'),
+    mailFormatLink: text('mail_format_link'),
+    sampleResumes: text('sample_resumes'),
     replacementForEmployeeId: integer('replacement_for_employee_id'),
     createdByUserId: integer('created_by_user_id').references(() => users.id),
     createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -53,6 +72,7 @@ export const openings = pgTable(
   (table) => [
     index('openings_client_idx').on(table.clientId),
     index('openings_status_idx').on(table.status),
+    index('openings_category_idx').on(table.profileCategory),
   ],
 );
 

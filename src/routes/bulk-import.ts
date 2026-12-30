@@ -653,7 +653,7 @@ async function ensureOpeningId(params: {
       jobLocation: params.jobLocation?.trim() || null,
       workMode: params.workMode?.trim() || 'Hybrid',
       headcount: 1,
-      status: 'Open',
+      status: 'Working',
       createdByUserId: params.actorUserId,
     })
     .returning();
@@ -1072,47 +1072,96 @@ export function registerBulkImportRoutes(app: Express): void {
 
           if (moduleParam === 'openings') {
             const clientId = await ensureClientId(d.clientName, d.clientLocation, d.clientNotes);
-            const existingOp = await db
-              .select()
-              .from(openings)
-              .where(
-                and(
-                  eq(openings.clientId, clientId),
-                  sql`lower(${openings.profileName}) = lower(${d.profileName.trim()})`,
-                ),
-              )
-              .limit(1);
+            const serialVal = intVal(d.serialNo, null);
+            const existingOp =
+              serialVal && serialVal > 0
+                ? await db
+                    .select()
+                    .from(openings)
+                    .where(eq(openings.serialNo, serialVal))
+                    .limit(1)
+                : await db
+                    .select()
+                    .from(openings)
+                    .where(
+                      and(
+                        eq(openings.clientId, clientId),
+                        sql`lower(${openings.profileName}) = lower(${d.profileName.trim()})`,
+                      ),
+                    )
+                    .limit(1);
 
             if (existingOp.length > 0) {
               if (body.mode === 'skip') {
                 skipped += 1;
                 continue;
               }
+              const cur = existingOp[0];
               await db
                 .update(openings)
                 .set({
-                  hiringManager: d.hiringManager || existingOp[0].hiringManager,
-                  requiredSkills: d.requiredSkills || existingOp[0].requiredSkills,
-                  jobLocation: d.jobLocation || existingOp[0].jobLocation,
-                  workMode: d.workMode || existingOp[0].workMode,
-                  headcount: Math.max(1, intVal(d.headcount, existingOp[0].headcount) ?? 1),
-                  budgetMaxLpa: decStr(d.budgetMaxLpa) ?? existingOp[0].budgetMaxLpa,
-                  status: d.status || existingOp[0].status,
+                  serialNo: serialVal ?? cur.serialNo,
+                  clientId,
+                  profileName: d.profileName.trim(),
+                  hiringManager: d.hiringManager || cur.hiringManager,
+                  profileCategory: d.profileCategory || cur.profileCategory,
+                  hiringReason: d.hiringReason || cur.hiringReason,
+                  difficultyLevel: d.difficultyLevel || cur.difficultyLevel,
+                  requiredSkills: d.requiredSkills || cur.requiredSkills,
+                  mustHaveSkills: d.mustHaveSkills || cur.mustHaveSkills,
+                  softwareVersions: d.softwareVersions || cur.softwareVersions,
+                  keywords: d.keywords || cur.keywords,
+                  positionLocation: d.positionLocation || cur.positionLocation,
+                  workLocation: d.workLocation || cur.workLocation,
+                  jobLocation: d.jobLocation || d.workLocation || d.positionLocation || cur.jobLocation,
+                  workMode: d.workMode || cur.workMode,
+                  experienceBand: d.experienceBand || cur.experienceBand,
+                  budgetText: d.budgetText || cur.budgetText,
+                  headcount: Math.max(1, intVal(d.headcount, cur.headcount) ?? 1),
+                  budgetMaxLpa: decStr(d.budgetMaxLpa) ?? cur.budgetMaxLpa,
+                  requestDate: d.requestDate || cur.requestDate,
+                  closingDate: d.closingDate || cur.closingDate,
+                  statusChangeDate: d.statusChangeDate || cur.statusChangeDate,
+                  jdLink: d.jdLink || cur.jdLink,
+                  interviewQuestionsLink: d.interviewQuestionsLink || cur.interviewQuestionsLink,
+                  clientDiscussionLink: d.clientDiscussionLink || cur.clientDiscussionLink,
+                  mailFormatLink: d.mailFormatLink || cur.mailFormatLink,
+                  sampleResumes: d.sampleResumes || cur.sampleResumes,
+                  status: d.status || cur.status,
                   updatedAt: new Date(),
                 })
-                .where(eq(openings.id, existingOp[0].id));
+                .where(eq(openings.id, cur.id));
               updated += 1;
             } else {
               await db.insert(openings).values({
+                serialNo: serialVal,
                 clientId,
                 profileName: d.profileName.trim(),
                 hiringManager: d.hiringManager || null,
+                profileCategory: d.profileCategory || null,
+                hiringReason: d.hiringReason || null,
+                difficultyLevel: d.difficultyLevel || null,
                 requiredSkills: d.requiredSkills || null,
-                jobLocation: d.jobLocation || null,
+                mustHaveSkills: d.mustHaveSkills || null,
+                softwareVersions: d.softwareVersions || null,
+                keywords: d.keywords || null,
+                positionLocation: d.positionLocation || null,
+                workLocation: d.workLocation || null,
+                jobLocation: d.jobLocation || d.workLocation || d.positionLocation || null,
                 workMode: d.workMode || 'Hybrid',
+                experienceBand: d.experienceBand || null,
+                budgetText: d.budgetText || null,
                 headcount: Math.max(1, intVal(d.headcount, 1) ?? 1),
                 budgetMaxLpa: decStr(d.budgetMaxLpa),
-                status: d.status || 'Open',
+                requestDate: d.requestDate || null,
+                closingDate: d.closingDate || null,
+                statusChangeDate: d.statusChangeDate || null,
+                jdLink: d.jdLink || null,
+                interviewQuestionsLink: d.interviewQuestionsLink || null,
+                clientDiscussionLink: d.clientDiscussionLink || null,
+                mailFormatLink: d.mailFormatLink || null,
+                sampleResumes: d.sampleResumes || null,
+                status: d.status || 'Working',
                 createdByUserId: ctx.user.id,
               });
               created += 1;

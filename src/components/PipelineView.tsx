@@ -342,7 +342,7 @@ export function PipelineView({
   const activeTrayItems = stageBuckets.get(activeTrayStage) ?? [];
 
   return (
-    <div className="flex flex-col gap-2.5 h-[calc(100vh-88px)] min-h-[540px]">
+    <div className="flex flex-col gap-2.5 lg:h-full lg:min-h-0 min-h-[540px]">
       {/* Compact Header & Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import {
   Briefcase,
@@ -46,7 +46,7 @@ import { CandidatesView } from './components/CandidatesView';
 import { PipelineView } from './components/PipelineView';
 import { InternalInterviewTrackerView } from './components/InternalInterviewTrackerView';
 import { ClientInterviewTrackerView } from './components/ClientInterviewTrackerView';
-import { DuplicateCheckView } from './components/DuplicateCheckView';
+import { DuplicateCheckPopover } from './components/DuplicateCheckPopover';
 import { OpeningsView } from './components/OpeningsView';
 import { OffersView } from './components/OffersView';
 import { JoinedEmployeesView } from './components/JoinedEmployeesView';
@@ -63,7 +63,6 @@ type ViewId =
   | 'pipeline'
   | 'internal_interviews'
   | 'client_interviews'
-  | 'duplicates'
   | 'openings'
   | 'offers'
   | 'joined'
@@ -77,6 +76,7 @@ type NavCategoryKey = 'overview' | 'recruitment' | 'hrops' | 'commercial' | 'adm
 interface NavGroupConfig {
   key: NavCategoryKey;
   label: string;
+  sectionBgClass: string;
   headerTextClass: string;
   dotClass: string;
   activeBgClass: string;
@@ -111,6 +111,8 @@ export default function App() {
   const [candidateStageFilter, setCandidateStageFilter] = useState<string>('All');
   const [selectedAppId, setSelectedAppId] = useState<number | null>(null);
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [dupPopoverOpen, setDupPopoverOpen] = useState(false);
+  const dupButtonRef = useRef<HTMLButtonElement | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -227,15 +229,14 @@ export default function App() {
       'dashboard',
       'openings',
       'candidates',
-      'duplicates',
       'pipeline',
       'internal_interviews',
       'client_interviews',
       'offers',
-      'import',
       'joined',
       'exits',
       'commercial',
+      'import',
       'admin',
     ];
     const firstAllowed = fallbackOrder.find((id) => effective[id as ModuleKey]?.canView);
@@ -298,9 +299,10 @@ export default function App() {
     {
       key: 'overview',
       label: 'Overview',
+      sectionBgClass: 'bg-[#F1F5F9]/85 border-[#E2E8F0]',
       headerTextClass: 'text-[#475569]',
       dotClass: 'bg-[#1A73E8]',
-      activeBgClass: 'bg-[#E8F0FE]',
+      activeBgClass: 'bg-white shadow-xs ring-1 ring-[#DCEAFE]',
       activeTextClass: 'text-[#1967D2]',
       activeIconClass: 'text-[#1A73E8]',
       hoverIconClass: 'group-hover:text-[#1A73E8]',
@@ -310,10 +312,11 @@ export default function App() {
     {
       key: 'recruitment',
       label: 'Recruitment',
+      sectionBgClass: 'bg-[#F0F6FF] border-[#DCEAFE]',
       headerTextClass: 'text-[#1967D2]',
       dotClass: 'bg-[#1A73E8]',
-      activeBgClass: 'bg-[#E8F0FE]',
-      activeTextClass: 'text-[#1967D2]',
+      activeBgClass: 'bg-[#DCEAFE]/90',
+      activeTextClass: 'text-[#1557B0]',
       activeIconClass: 'text-[#1A73E8]',
       hoverIconClass: 'group-hover:text-[#1A73E8]',
       kickerClass: 'bg-[#E8F0FE] text-[#1967D2] border-[#BFDBFE]',
@@ -324,21 +327,20 @@ export default function App() {
           label: perms.candidates.dataScope === 'all' ? 'Master Database' : 'My Candidates',
           icon: Users,
         },
-        { id: 'duplicates', label: 'Duplicate Check', icon: Search },
         { id: 'pipeline', label: 'Pipeline', icon: GitPullRequest },
         { id: 'internal_interviews', label: 'Internal Interviews', icon: ClipboardCheck },
         { id: 'client_interviews', label: 'Client Interviews', icon: Building2 },
         { id: 'offers', label: 'Offers & DOJ', icon: CheckCircle2 },
-        { id: 'import', label: 'Bulk Import Hub', icon: FileSpreadsheet },
       ],
     },
     {
       key: 'hrops',
       label: 'HR Operations',
+      sectionBgClass: 'bg-[#EEF9FA] border-[#CFF0F3]',
       headerTextClass: 'text-[#007B83]',
       dotClass: 'bg-[#007B83]',
-      activeBgClass: 'bg-[#E4F7FB]',
-      activeTextClass: 'text-[#007B83]',
+      activeBgClass: 'bg-[#CFF0F3]/80',
+      activeTextClass: 'text-[#0F5F66]',
       activeIconClass: 'text-[#007B83]',
       hoverIconClass: 'group-hover:text-[#007B83]',
       kickerClass: 'bg-[#E4F7FB] text-[#007B83] border-[#A5F3FC]',
@@ -350,10 +352,11 @@ export default function App() {
     {
       key: 'commercial',
       label: 'Commercial & Accounts',
+      sectionBgClass: 'bg-[#F2F3FF] border-[#DFE2FE]',
       headerTextClass: 'text-[#4F46E5]',
       dotClass: 'bg-[#4F46E5]',
-      activeBgClass: 'bg-[#EEF0FF]',
-      activeTextClass: 'text-[#4F46E5]',
+      activeBgClass: 'bg-[#E0E4FF]/85',
+      activeTextClass: 'text-[#3730A3]',
       activeIconClass: 'text-[#4F46E5]',
       hoverIconClass: 'group-hover:text-[#4F46E5]',
       kickerClass: 'bg-[#EEF0FF] text-[#4F46E5] border-[#C7D2FE]',
@@ -362,14 +365,18 @@ export default function App() {
     {
       key: 'admin',
       label: 'Administration',
+      sectionBgClass: 'bg-[#F4F6F8] border-[#E2E6EC]',
       headerTextClass: 'text-[#475569]',
       dotClass: 'bg-[#64748B]',
-      activeBgClass: 'bg-[#F0F4F9]',
+      activeBgClass: 'bg-[#E4E8EE]/90',
       activeTextClass: 'text-[#0F172A]',
       activeIconClass: 'text-[#334155]',
       hoverIconClass: 'group-hover:text-[#0F172A]',
       kickerClass: 'bg-[#F0F4F9] text-[#334155] border-[#DDE3EA]',
-      items: [{ id: 'admin', label: 'Admin Panel', icon: Shield }],
+      items: [
+        { id: 'import', label: 'Bulk Import Hub', icon: FileSpreadsheet },
+        { id: 'admin', label: 'Admin Panel', icon: Shield },
+      ],
     },
   ];
 
@@ -419,22 +426,77 @@ export default function App() {
         </button>
       </div>
 
-      {/* Categorized Navigation */}
-      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-3.5">
-        {visibleGroups.map((group, gIdx) => (
-          <div key={group.key}>
-            {!collapsed ? (
-              <div className="flex items-center gap-1.5 px-2.5 pb-1.5">
+      {/* Quick Actions above Overview: Duplicate? & +Candidate */}
+      {(perms.duplicates.canView || perms.candidates.canEdit) && (
+        <div
+          className={`px-2 pt-2.5 pb-1 shrink-0 ${
+            collapsed
+              ? 'flex flex-col gap-1.5'
+              : perms.duplicates.canView && perms.candidates.canEdit
+                ? 'grid grid-cols-2 gap-1.5'
+                : 'flex'
+          }`}
+        >
+          {perms.duplicates.canView && (
+            <button
+              ref={dupButtonRef}
+              type="button"
+              onClick={(e) => {
+                dupButtonRef.current = e.currentTarget;
+                setDupPopoverOpen((o) => !o);
+              }}
+              aria-expanded={dupPopoverOpen}
+              aria-haspopup="dialog"
+              title="Duplicate?"
+              className={`inline-flex items-center justify-center gap-1 ${
+                collapsed ? 'w-full h-8 px-0' : 'w-full h-8 px-2'
+              } text-[11.5px] font-medium border rounded-lg whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                dupPopoverOpen
+                  ? 'bg-[#E8F0FE] border-[#BFDBFE] text-[#1967D2]'
+                  : 'text-[#334155] bg-white border-[#DDE3EA] hover:bg-[#F0F4F9] hover:text-[#1967D2]'
+              }`}
+            >
+              <Search className="w-3.5 h-3.5 shrink-0" />
+              {!collapsed && <span>Duplicate?</span>}
+            </button>
+          )}
+          {perms.candidates.canEdit && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setAddModalOpen(true);
+              }}
+              title="+Candidate"
+              className={`inline-flex items-center justify-center ${
+                collapsed ? 'w-full h-8 px-0' : 'w-full h-8 px-2'
+              } text-[11.5px] font-semibold text-white bg-[#1A73E8] hover:bg-[#1557B0] rounded-lg whitespace-nowrap shrink-0 cursor-pointer transition-colors`}
+            >
+              {collapsed ? <Plus className="w-4 h-4 shrink-0" /> : <span>+Candidate</span>}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Categorized Navigation with soft tinted section cards */}
+      <nav className="flex-1 overflow-y-auto py-2.5 px-2 space-y-3">
+        {visibleGroups.map((group) => (
+          <div
+            key={group.key}
+            className={`rounded-xl border ${group.sectionBgClass} ${
+              collapsed ? 'p-1' : 'p-1.5'
+            }`}
+          >
+            {!collapsed && (
+              <div className="flex items-center gap-1.5 px-2 pt-0.5 pb-1 whitespace-nowrap">
                 <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${group.dotClass}`} />
                 <span
-                  className={`text-[10.5px] font-semibold uppercase tracking-wider truncate ${group.headerTextClass}`}
+                  className={`text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${group.headerTextClass}`}
                 >
                   {group.label}
                 </span>
               </div>
-            ) : gIdx > 0 ? (
-              <div className="mx-2 mb-2 border-t border-[#DDE3EA]" />
-            ) : null}
+            )}
 
             <div className="space-y-0.5">
               {group.items.map((item) => {
@@ -447,10 +509,10 @@ export default function App() {
                     title={collapsed ? `${group.label} · ${item.label}` : undefined}
                     className={`group w-full flex items-center ${
                       collapsed ? 'justify-center' : ''
-                    } gap-2.5 px-2.5 py-[7px] rounded-lg text-[12.5px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    } gap-2 px-2 py-[6px] rounded-lg text-[12.5px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       active
                         ? `${group.activeBgClass} ${group.activeTextClass} font-semibold`
-                        : 'text-[#475569] font-medium hover:bg-[#F0F4F9] hover:text-[#0F172A]'
+                        : 'text-[#334155] font-medium hover:bg-white/75 hover:text-[#0F172A]'
                     }`}
                   >
                     <Icon
@@ -458,7 +520,7 @@ export default function App() {
                         active ? group.activeIconClass : `text-[#64748B] ${group.hoverIconClass}`
                       }`}
                     />
-                    {!collapsed && <span className="truncate">{item.label}</span>}
+                    {!collapsed && <span className="whitespace-nowrap">{item.label}</span>}
                   </button>
                 );
               })}
@@ -471,9 +533,15 @@ export default function App() {
       <div className="p-3 border-t border-[#DDE3EA] bg-[#F6F8FC]/60 space-y-2">
         {!collapsed && (
           <div className="px-1.5 min-w-0">
-            <div className="text-xs font-semibold text-[#0F172A] truncate">{profile.fullName}</div>
-            <div className="text-[11px] text-[#64748B] truncate">
-              {roleLabel} · {profile.email}
+            <div
+              className="text-xs font-semibold text-[#0F172A] truncate"
+              title={`${profile.fullName} (${roleLabel})`}
+            >
+              {profile.fullName}{' '}
+              <span className="font-normal text-[#64748B]">({roleLabel})</span>
+            </div>
+            <div className="text-[11px] text-[#64748B] truncate" title={profile.email}>
+              {profile.email}
             </div>
           </div>
         )}
@@ -490,11 +558,11 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F6F8FC] flex text-[#0F172A]">
-      {/* Desktop Sidebar */}
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#F6F8FC] flex text-[#0F172A]">
+      {/* Desktop Sidebar — auto-fits snugly to longest label when expanded */}
       <aside
         className={`hidden lg:block shrink-0 transition-[width] duration-150 ${
-          sidebarCollapsed ? 'w-16' : 'w-[252px]'
+          sidebarCollapsed ? 'w-16' : 'w-fit min-w-[198px] max-w-[228px]'
         } sticky top-0 h-screen`}
       >
         {sidebarContent(sidebarCollapsed)}
@@ -503,7 +571,7 @@ export default function App() {
       {/* Mobile Sidebar */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-40 lg:hidden flex">
-          <div className="w-[252px] h-full">{sidebarContent(false)}</div>
+          <div className="w-fit min-w-[208px] max-w-[248px] h-full">{sidebarContent(false)}</div>
           <div
             className="flex-1 bg-[#0F172A]/25"
             onClick={() => setMobileMenuOpen(false)}
@@ -511,9 +579,9 @@ export default function App() {
         </div>
       )}
 
-      {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-14 bg-white border-b border-[#DDE3EA] px-4 lg:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+      {/* Main Content — full-bleed viewport-locked desktop shell */}
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col lg:h-screen lg:overflow-hidden">
+        <header className="h-14 shrink-0 bg-white border-b border-[#DDE3EA] px-4 lg:px-5 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
@@ -563,34 +631,18 @@ export default function App() {
             >
               {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
             </button>
-            {perms.duplicates.canView && (
-              <button
-                onClick={() => navigate('duplicates')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] hover:text-[#1967D2] rounded-lg whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-              >
-                <Search className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Check Duplicate</span>
-              </button>
-            )}
-            {perms.candidates.canEdit && (
-              <button
-                onClick={() => setAddModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#1A73E8] hover:bg-[#1557B0] rounded-lg whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Candidate</span>
-              </button>
-            )}
           </div>
         </header>
 
-        <main
-          className={`flex-1 w-full mx-auto ${
-            view === 'candidates' || view === 'pipeline'
-              ? 'max-w-none p-2.5 lg:p-3.5'
-              : 'max-w-[1600px] p-4 lg:p-6'
-          }`}
-        >
+        {perms.duplicates.canView && (
+          <DuplicateCheckPopover
+            open={dupPopoverOpen}
+            onClose={() => setDupPopoverOpen(false)}
+            anchorRef={dupButtonRef}
+          />
+        )}
+
+        <main className="flex-1 min-h-0 w-full max-w-none p-2.5 lg:p-3.5 overflow-y-auto lg:overflow-hidden flex flex-col">
           {!perms[view as ModuleKey]?.canView ? (
             <div className="bg-white border border-[#FECACA] rounded-xl p-8 max-w-lg space-y-2">
               <h2 className="text-base font-semibold text-[#B91C1C]">Access Restricted</h2>
@@ -646,8 +698,6 @@ export default function App() {
               onMutated={handleMutated}
               onJumpToOffers={() => navigate('offers')}
             />
-          ) : view === 'duplicates' ? (
-            <DuplicateCheckView />
           ) : view === 'openings' ? (
             <OpeningsView
               user={profile}

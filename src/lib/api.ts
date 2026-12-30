@@ -1,5 +1,6 @@
 import { authFetch } from './firebase';
 import type { DuplicateMatch, SkillEntry, SlaResult, UserProfile } from '../shared/ats';
+import type { BulkCommitResponse, BulkModuleKey, BulkParseResponse } from '../shared/bulk-schemas';
 
 export interface ClientItem {
   id: number;
@@ -697,6 +698,49 @@ export const api = {
         extractedFieldsCount: number;
       }>(r),
     ),
+
+  // Schema-mapped Bulk Template Download & Upload Engine (all 9 modules)
+  downloadBulkTemplate: async (module: BulkModuleKey, format: 'xlsx' | 'csv') => {
+    const res = await authFetch(`/api/bulk/${encodeURIComponent(module)}/template?format=${format}`);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || 'Unable to download template.');
+    }
+    const blob = await res.blob();
+    const disposition = res.headers.get('Content-Disposition') || '';
+    const match = disposition.match(/filename="?([^";]+)"?/i);
+    const filename =
+      match?.[1] || `recova_${module}_template_${new Date().toISOString().slice(0, 10)}.${format}`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+
+  parseBulkUpload: (
+    module: BulkModuleKey,
+    payload: { fileName: string; fileBase64: string },
+  ) =>
+    authFetch(`/api/bulk/${encodeURIComponent(module)}/parse`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }).then((r) => parseJson<BulkParseResponse>(r)),
+
+  commitBulkUpload: (
+    module: BulkModuleKey,
+    payload: {
+      mode: 'skip' | 'update';
+      rows: Array<{ rowIndex: number; data: Record<string, string> }>;
+    },
+  ) =>
+    authFetch(`/api/bulk/${encodeURIComponent(module)}/commit`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }).then((r) => parseJson<BulkCommitResponse>(r)),
 };
 
 export interface AdminUserItem {

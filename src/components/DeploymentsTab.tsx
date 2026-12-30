@@ -17,6 +17,7 @@ import {
 } from '../shared/rbac';
 import { formatDateShort } from '../shared/ats';
 import { Plus, Trash2, X } from 'lucide-react';
+import { BulkImportControls } from './BulkImportControls';
 
 interface DeploymentsTabProps {
   deployments: DeploymentItem[];
@@ -246,15 +247,23 @@ export function DeploymentsTab({
             </button>
           ))}
         </div>
-        {canEdit && (
-          <button
-            onClick={openAdd}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Deployment</span>
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <BulkImportControls
+            moduleKey="deployments"
+            canEdit={canEdit}
+            onImported={onMutated}
+            compact
+          />
+          {canEdit && (
+            <button
+              onClick={openAdd}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#1A73E8] hover:bg-[#1557B0] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Deployment</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Table */}

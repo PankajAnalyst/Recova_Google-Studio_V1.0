@@ -7,15 +7,23 @@ import {
   todayIso,
 } from '../shared/ats';
 import { CheckCircle2, X } from 'lucide-react';
+import { BulkImportControls } from './BulkImportControls';
 
 interface OffersViewProps {
   onOpenCandidate: (appId: number) => void;
   onNotify: (msg: string, type?: 'success' | 'error') => void;
   refreshKey: number;
   onMutated: () => void;
+  canEdit?: boolean;
 }
 
-export function OffersView({ onOpenCandidate, onNotify, refreshKey, onMutated }: OffersViewProps) {
+export function OffersView({
+  onOpenCandidate,
+  onNotify,
+  refreshKey,
+  onMutated,
+  canEdit = true,
+}: OffersViewProps) {
   const [items, setItems] = useState<OfferQueueItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -134,13 +142,21 @@ export function OffersView({ onOpenCandidate, onNotify, refreshKey, onMutated }:
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">
-          Offers & Pre-Onboarding DOJ
-        </h1>
-        <p className="text-sm text-[#64748B] mt-0.5">
-          Track client selections, offer release, acceptance status, BGV, documents, and convert confirmed joiners into Joined Employees.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">
+            Offers &amp; Pre-Onboarding DOJ
+          </h1>
+          <p className="text-sm text-[#64748B] mt-0.5">
+            Track client selections, offer release, acceptance status, BGV, documents, and convert confirmed joiners into Joined Employees.
+          </p>
+        </div>
+        <BulkImportControls
+          moduleKey="offers"
+          canEdit={canEdit}
+          onImported={onMutated}
+          compact
+        />
       </div>
 
       <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">

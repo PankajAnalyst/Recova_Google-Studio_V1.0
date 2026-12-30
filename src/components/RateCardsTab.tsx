@@ -1,6 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { api, type RateCardItem } from '../lib/api';
-import { parseCsvMatrix } from '../lib/csv';
 import {
   EXP_SLABS,
   computeRateCardMetrics,
@@ -8,7 +7,8 @@ import {
   formatLpa,
   getExpSlabTone,
 } from '../shared/rbac';
-import { Download, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { Download, Plus, Search, Trash2, X } from 'lucide-react';
+import { BulkImportControls } from './BulkImportControls';
 
 interface RateCardsTabProps {
   rateCards: RateCardItem[];
@@ -27,7 +27,6 @@ export function RateCardsTab({
   onMutated,
   onNotify,
 }: RateCardsTabProps) {
-  const fileRef = useRef<HTMLInputElement>(null);
   const [clientFilter, setClientFilter] = useState('All');
   const [skillFilter, setSkillFilter] = useState('All');
   const [search, setSearch] = useState('');
@@ -189,44 +188,6 @@ export function RateCardsTab({
     }
   };
 
-  const handleImportCsv = async (file: File) => {
-    try {
-      const text = await file.text();
-      const matrix = parseCsvMatrix(text);
-      if (matrix.length < 2) {
-        onNotify('CSV file has no data rows.', 'error');
-        return;
-      }
-      const headers = matrix[0].map((h) => h.trim().toLowerCase());
-      const findCol = (...names: string[]) =>
-        headers.findIndex((h) => names.some((n) => h.includes(n)));
-
-      const cIdx = findCol('client');
-      const sIdx = findCol('skill');
-      const eIdx = findCol('slab', 'exp');
-      const rIdx = findCol('daily', 'rate');
-      const dIdx = findCol('billable', 'days');
-      const bIdx = findCol('budget');
-      const nIdx = findCol('note');
-
-      const parsed = matrix.slice(1).map((row) => ({
-        clientName: cIdx >= 0 ? row[cIdx] : '',
-        skillSet: sIdx >= 0 ? row[sIdx] : '',
-        expSlab: eIdx >= 0 ? row[eIdx] : '',
-        dailyRateInr: rIdx >= 0 ? row[rIdx] : '',
-        billableDaysPerYear: dIdx >= 0 ? row[dIdx] : 264,
-        budgetLpa: bIdx >= 0 ? row[bIdx] : '',
-        notes: nIdx >= 0 ? row[nIdx] : '',
-      }));
-
-      const res = await api.importRateCards(parsed);
-      onNotify(`Imported ${res.imported} rate cards (${res.skipped} skipped).`);
-      onMutated();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Rate card CSV import failed.', 'error');
-    }
-  };
-
   const handleExport = async () => {
     try {
       await api.downloadRateCardsCsv();
@@ -277,35 +238,18 @@ export function RateCardsTab({
             />
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            {canEdit && (
-              <>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept=".csv,text/csv"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) handleImportCsv(f);
-                    e.target.value = '';
-                  }}
-                />
-                <button
-                  onClick={() => fileRef.current?.click()}
-                  title="Import Rate Cards CSV"
-                  className="h-8 px-2.5 inline-flex items-center gap-1 text-xs font-medium text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-md cursor-pointer"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Import</span>
-                </button>
-              </>
-            )}
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <BulkImportControls
+              moduleKey="rate_cards"
+              canEdit={canEdit}
+              onImported={onMutated}
+              compact
+            />
             {canExport && (
               <button
                 onClick={handleExport}
                 title="Export Rate Cards CSV"
-                className="h-8 px-2.5 inline-flex items-center gap-1 text-xs font-medium text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-md cursor-pointer"
+                className="h-8 px-2.5 inline-flex items-center gap-1 text-xs font-medium text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Export</span>

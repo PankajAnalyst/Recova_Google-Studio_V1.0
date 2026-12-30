@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, type ClientItem, type OpeningItem } from '../lib/api';
 import { WORKING_MODE_OPTIONS, type UserProfile } from '../shared/ats';
 import { Plus, X } from 'lucide-react';
+import { BulkImportControls } from './BulkImportControls';
 
 interface OpeningsViewProps {
   user: UserProfile;
@@ -131,27 +132,35 @@ export function OpeningsView({
             Manage client mandates, replacement requisitions, and team role permissions.
           </p>
         </div>
-        {canEditOpenings && (
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={() => setShowClientModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Client</span>
-            </button>
-            <button
-              onClick={() => {
-                if (!openingClientId && clients[0]) setOpeningClientId(String(clients[0].id));
-                setShowOpeningModal(true);
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Opening</span>
-            </button>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <BulkImportControls
+            moduleKey="openings"
+            canEdit={canEditOpenings}
+            onImported={onMutated}
+            compact
+          />
+          {canEditOpenings && (
+            <>
+              <button
+                onClick={() => setShowClientModal(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Client</span>
+              </button>
+              <button
+                onClick={() => {
+                  if (!openingClientId && clients[0]) setOpeningClientId(String(clients[0].id));
+                  setShowOpeningModal(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#1A73E8] hover:bg-[#1557B0] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Opening</span>
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Clients Overview */}

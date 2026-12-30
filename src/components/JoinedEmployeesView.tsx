@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { api, type EmployeeItem } from '../lib/api';
 import { EXIT_TYPES, calculateDaysSince, formatDateShort, todayIso } from '../shared/ats';
 import { LogOut, X } from 'lucide-react';
+import { BulkImportControls } from './BulkImportControls';
 
 interface JoinedEmployeesViewProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void;
   refreshKey: number;
   onMutated: () => void;
   onJumpToExits: () => void;
+  canEdit?: boolean;
 }
 
 const STATUS_TABS = ['All', 'Active', 'Serving Notice', 'Exited'] as const;
@@ -17,6 +19,7 @@ export function JoinedEmployeesView({
   refreshKey,
   onMutated,
   onJumpToExits,
+  canEdit = true,
 }: JoinedEmployeesViewProps) {
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [employees, setEmployees] = useState<EmployeeItem[]>([]);
@@ -90,12 +93,20 @@ export function JoinedEmployeesView({
             Dedicated roster of onboarded candidates with client assignment, recruiter credit, tenure, and exit initiation.
           </p>
         </div>
-        <button
-          onClick={onJumpToExits}
-          className="text-xs font-medium text-[#1D4ED8] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          View Exit Management →
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <BulkImportControls
+            moduleKey="joined"
+            canEdit={canEdit}
+            onImported={onMutated}
+            compact
+          />
+          <button
+            onClick={onJumpToExits}
+            className="text-xs font-medium text-[#1967D2] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            View Exit Management →
+          </button>
+        </div>
       </div>
 
       {/* Status tabs */}

@@ -33,6 +33,7 @@ import { getUserEffectivePermissions, seedCommercialDataIfNeeded } from './src/d
 import { registerAdminAndCommercialRoutes, assertPerm } from './src/routes/admin-commercial.ts';
 import { registerInterviewRoutes, seedInterviewRoundsIfNeeded } from './src/routes/interviews.ts';
 import { registerResumeParserRoute } from './src/routes/resume-parser.ts';
+import { registerBulkImportRoutes } from './src/routes/bulk-import.ts';
 import {
   computeSlaStatus,
   csvEscape,
@@ -124,6 +125,7 @@ app.get('/api/me', requireAuth, async (req: AuthRequest, res: Response) => {
 registerAdminAndCommercialRoutes(app);
 registerInterviewRoutes(app);
 registerResumeParserRoute(app);
+registerBulkImportRoutes(app);
 
 // 2. Team directory & admin role management
 app.get('/api/team', requireAuth, async (req: AuthRequest, res: Response) => {

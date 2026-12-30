@@ -15,6 +15,7 @@ import {
   getColorfulChipTone,
   type FilterChipOption,
 } from './ColumnFilterPopover';
+import { BulkImportControls } from './BulkImportControls';
 import {
   AlertCircle,
   CheckSquare,
@@ -409,11 +410,17 @@ export function CandidatesView({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          <BulkImportControls
+            moduleKey="candidates"
+            canEdit={Boolean(user.permissions?.candidates?.canEdit)}
+            onImported={onMutated}
+            compact
+          />
           <button
             onClick={handleExport}
             disabled={exporting}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-md whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
           >
             <Download className="w-3.5 h-3.5" />
             <span>{exporting ? 'Exporting...' : 'Export CSV'}</span>

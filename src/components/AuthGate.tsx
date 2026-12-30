@@ -1,6 +1,16 @@
 import { useState, useEffect } from 'react';
-import { signInWithGoogle } from '../lib/firebase';
-import { ShieldCheck, Users, GitPullRequest, FileSpreadsheet, ArrowRight, Moon, Sun } from 'lucide-react';
+import { signInAsDevPersona, signInWithGoogle } from '../lib/firebase';
+import { DEV_PERSONAS } from '../shared/dev-auth';
+import {
+  ShieldCheck,
+  Users,
+  GitPullRequest,
+  FileSpreadsheet,
+  ArrowRight,
+  Moon,
+  Sun,
+  Wrench,
+} from 'lucide-react';
 
 export function AuthGate() {
   const [loading, setLoading] = useState(false);
@@ -94,6 +104,45 @@ export function AuthGate() {
             {error && (
               <div className="max-w-md border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] px-4 py-3 rounded-lg text-sm">
                 {error}
+              </div>
+            )}
+
+            {import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEV_AUTH === 'true' && (
+              <div className="max-w-xl rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#B45309]">
+                    <Wrench className="w-3.5 h-3.5" />
+                    <span>Local Dev Test Accounts</span>
+                  </div>
+                  <span className="rounded border border-[#FDE68A] bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-[#B45309]">
+                    Local Only
+                  </span>
+                </div>
+                <p className="text-[11.5px] text-[#78350F]">
+                  Switch between seeded roles instantly on localhost. Completely disabled and stripped in production builds.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {DEV_PERSONAS.map((p) => (
+                    <button
+                      key={p.key}
+                      type="button"
+                      onClick={() => signInAsDevPersona(p.key)}
+                      className="text-left rounded-lg border border-[#FDE68A] bg-white px-3 py-2 transition-colors hover:border-[#1A73E8] hover:bg-[#E8F0FE]/50 cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#0F172A]">
+                          {p.shortLabel}
+                        </span>
+                        <span className="font-mono text-[10px] text-[#64748B] truncate">
+                          {p.role}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-[#475569] leading-snug">
+                        {p.description}
+                      </div>
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </div>

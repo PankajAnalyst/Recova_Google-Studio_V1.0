@@ -23,7 +23,15 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { auth, logOut } from './lib/firebase';
+import {
+  IS_LOCAL_DEV_AUTH,
+  auth,
+  getActiveDevPersona,
+  logOut,
+  onDevAuthChange,
+  signInAsDevPersona,
+} from './lib/firebase';
+import { DEV_PERSONAS, type DevPersonaKey } from './shared/dev-auth';
 import { api, type ClientItem, type OpeningItem } from './lib/api';
 import type { UserProfile } from './shared/ats';
 import {
@@ -64,6 +72,25 @@ type ViewId =
   | 'commercial'
   | 'admin';
 
+type NavCategoryKey = 'overview' | 'recruitment' | 'hrops' | 'commercial' | 'admin';
+
+interface NavGroupConfig {
+  key: NavCategoryKey;
+  label: string;
+  headerTextClass: string;
+  dotClass: string;
+  activeBgClass: string;
+  activeTextClass: string;
+  activeIconClass: string;
+  hoverIconClass: string;
+  kickerClass: string;
+  items: Array<{
+    id: ViewId;
+    label: string;
+    icon: typeof LayoutDashboard;
+  }>;
+}
+
 interface ToastState {
   message: string;
   type: 'success' | 'error';
@@ -72,6 +99,7 @@ interface ToastState {
 export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [devPersona, setDevPersona] = useState<DevPersonaKey | null>(() => getActiveDevPersona());
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
 
@@ -137,8 +165,21 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (fbUser) => {
-      if (fbUser) {
+    const syncAuth = async () => {
+      const currentDev = getActiveDevPersona();
+      if (IS_LOCAL_DEV_AUTH && currentDev) {
+        setDevPersona(currentDev);
+        setSelectedAppId(null);
+        setAddModalOpen(false);
+        setProfile(null);
+        setSignedIn(true);
+        setRefreshKey((k) => k + 1);
+        await loadWorkspaceMeta();
+        setAuthReady(true);
+        return;
+      }
+      setDevPersona(null);
+      if (auth.currentUser) {
         setSignedIn(true);
         await loadWorkspaceMeta();
       } else {
@@ -147,8 +188,18 @@ export default function App() {
         setBootError(null);
       }
       setAuthReady(true);
+    };
+
+    const unsubFb = onAuthStateChanged(auth, () => {
+      void syncAuth();
     });
-    return () => unsub();
+    const unsubDev = onDevAuthChange(() => {
+      void syncAuth();
+    });
+    return () => {
+      unsubFb();
+      unsubDev();
+    };
   }, [loadWorkspaceMeta]);
 
   const handleMutated = useCallback(() => {
@@ -174,17 +225,17 @@ export default function App() {
     if (effective[view as ModuleKey]?.canView) return;
     const fallbackOrder: ViewId[] = [
       'dashboard',
+      'openings',
       'candidates',
+      'duplicates',
       'pipeline',
       'internal_interviews',
       'client_interviews',
-      'commercial',
-      'openings',
-      'joined',
       'offers',
-      'exits',
-      'duplicates',
       'import',
+      'joined',
+      'exits',
+      'commercial',
       'admin',
     ];
     const firstAllowed = fallbackOrder.find((id) => effective[id as ModuleKey]?.canView);
@@ -195,7 +246,7 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
+      <div className="min-h-screen bg-[#F6F8FC] flex items-center justify-center">
         <div className="text-sm text-[#64748B]">Loading Recova HR...</div>
       </div>
     );
@@ -207,20 +258,20 @@ export default function App() {
 
   if (bootError && !profile) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border border-[#FECACA] rounded-lg p-6 space-y-3">
+      <div className="min-h-screen bg-[#F6F8FC] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-[#FECACA] rounded-xl p-6 space-y-3">
           <h1 className="text-base font-semibold text-[#B91C1C]">Workspace Error</h1>
           <p className="text-sm text-[#475569]">{bootError}</p>
           <div className="flex items-center gap-3 pt-1">
             <button
               onClick={loadWorkspaceMeta}
-              className="px-4 py-2 text-xs font-medium text-white bg-[#1D4ED8] rounded-md cursor-pointer"
+              className="px-4 py-2 text-xs font-medium text-white bg-[#1A73E8] hover:bg-[#1557B0] rounded-lg cursor-pointer"
             >
               Retry
             </button>
             <button
               onClick={() => logOut()}
-              className="px-4 py-2 text-xs font-medium text-[#334155] border border-[#E2E8F0] rounded-md cursor-pointer"
+              className="px-4 py-2 text-xs font-medium text-[#334155] border border-[#DDE3EA] rounded-lg cursor-pointer"
             >
               Sign Out
             </button>
@@ -232,7 +283,7 @@ export default function App() {
 
   if (!profile) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
+      <div className="min-h-screen bg-[#F6F8FC] flex items-center justify-center">
         <div className="text-sm text-[#64748B]">Preparing workspace...</div>
       </div>
     );
@@ -242,80 +293,182 @@ export default function App() {
     profile.permissions ?? resolveEffectivePermissions(profile.role, []);
   const roleLabel = ROLE_PRESET_META[normalizeRolePreset(profile.role)].label;
 
-  const allNavItems: Array<{
-    id: ViewId;
-    label: string;
-    icon: typeof LayoutDashboard;
-    restricted?: boolean;
-  }> = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  // Categorized navigation groups in logical business sequence
+  const navGroups: NavGroupConfig[] = [
     {
-      id: 'candidates',
-      label: perms.candidates.dataScope === 'all' ? 'Master Database' : 'My Candidates',
-      icon: Users,
+      key: 'overview',
+      label: 'Overview',
+      headerTextClass: 'text-[#475569]',
+      dotClass: 'bg-[#1A73E8]',
+      activeBgClass: 'bg-[#E8F0FE]',
+      activeTextClass: 'text-[#1967D2]',
+      activeIconClass: 'text-[#1A73E8]',
+      hoverIconClass: 'group-hover:text-[#1A73E8]',
+      kickerClass: 'bg-[#E8F0FE] text-[#1967D2] border-[#BFDBFE]',
+      items: [{ id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard }],
     },
-    { id: 'pipeline', label: 'Pipeline', icon: GitPullRequest },
-    { id: 'internal_interviews', label: 'Internal Interviews', icon: ClipboardCheck },
-    { id: 'client_interviews', label: 'Client Interviews', icon: Building2 },
-    { id: 'duplicates', label: 'Duplicate Check', icon: Search },
-    { id: 'openings', label: 'Openings & Team', icon: Briefcase },
-    { id: 'offers', label: 'Offers & DOJ', icon: CheckCircle2 },
-    { id: 'joined', label: 'Joined Employees', icon: UserCheck },
-    { id: 'exits', label: 'Exit Management', icon: UserMinus },
-    { id: 'import', label: 'CSV Import', icon: FileSpreadsheet },
-    { id: 'commercial', label: 'Commercial Data', icon: DollarSign, restricted: true },
-    { id: 'admin', label: 'Admin Panel', icon: Shield, restricted: true },
+    {
+      key: 'recruitment',
+      label: 'Recruitment',
+      headerTextClass: 'text-[#1967D2]',
+      dotClass: 'bg-[#1A73E8]',
+      activeBgClass: 'bg-[#E8F0FE]',
+      activeTextClass: 'text-[#1967D2]',
+      activeIconClass: 'text-[#1A73E8]',
+      hoverIconClass: 'group-hover:text-[#1A73E8]',
+      kickerClass: 'bg-[#E8F0FE] text-[#1967D2] border-[#BFDBFE]',
+      items: [
+        { id: 'openings', label: 'Openings & Clients', icon: Briefcase },
+        {
+          id: 'candidates',
+          label: perms.candidates.dataScope === 'all' ? 'Master Database' : 'My Candidates',
+          icon: Users,
+        },
+        { id: 'duplicates', label: 'Duplicate Check', icon: Search },
+        { id: 'pipeline', label: 'Pipeline', icon: GitPullRequest },
+        { id: 'internal_interviews', label: 'Internal Interviews', icon: ClipboardCheck },
+        { id: 'client_interviews', label: 'Client Interviews', icon: Building2 },
+        { id: 'offers', label: 'Offers & DOJ', icon: CheckCircle2 },
+        { id: 'import', label: 'Bulk Import Hub', icon: FileSpreadsheet },
+      ],
+    },
+    {
+      key: 'hrops',
+      label: 'HR Operations',
+      headerTextClass: 'text-[#007B83]',
+      dotClass: 'bg-[#007B83]',
+      activeBgClass: 'bg-[#E4F7FB]',
+      activeTextClass: 'text-[#007B83]',
+      activeIconClass: 'text-[#007B83]',
+      hoverIconClass: 'group-hover:text-[#007B83]',
+      kickerClass: 'bg-[#E4F7FB] text-[#007B83] border-[#A5F3FC]',
+      items: [
+        { id: 'joined', label: 'Joined Employees', icon: UserCheck },
+        { id: 'exits', label: 'Exit Management', icon: UserMinus },
+      ],
+    },
+    {
+      key: 'commercial',
+      label: 'Commercial & Accounts',
+      headerTextClass: 'text-[#4F46E5]',
+      dotClass: 'bg-[#4F46E5]',
+      activeBgClass: 'bg-[#EEF0FF]',
+      activeTextClass: 'text-[#4F46E5]',
+      activeIconClass: 'text-[#4F46E5]',
+      hoverIconClass: 'group-hover:text-[#4F46E5]',
+      kickerClass: 'bg-[#EEF0FF] text-[#4F46E5] border-[#C7D2FE]',
+      items: [{ id: 'commercial', label: 'Commercial Data', icon: DollarSign }],
+    },
+    {
+      key: 'admin',
+      label: 'Administration',
+      headerTextClass: 'text-[#475569]',
+      dotClass: 'bg-[#64748B]',
+      activeBgClass: 'bg-[#F0F4F9]',
+      activeTextClass: 'text-[#0F172A]',
+      activeIconClass: 'text-[#334155]',
+      hoverIconClass: 'group-hover:text-[#0F172A]',
+      kickerClass: 'bg-[#F0F4F9] text-[#334155] border-[#DDE3EA]',
+      items: [{ id: 'admin', label: 'Admin Panel', icon: Shield }],
+    },
   ];
 
-  const navItems = allNavItems.filter((item) => perms[item.id as ModuleKey]?.canView);
-  const activeLabel = allNavItems.find((n) => n.id === view)?.label || 'Dashboard';
+  const visibleGroups = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => perms[item.id as ModuleKey]?.canView),
+    }))
+    .filter((group) => group.items.length > 0);
+
+  const activeGroup =
+    navGroups.find((g) => g.items.some((i) => i.id === view)) || navGroups[0];
+  const activeLabel =
+    activeGroup.items.find((n) => n.id === view)?.label || 'Dashboard';
 
   const sidebarContent = (collapsed: boolean) => (
-    <div className="h-full flex flex-col bg-white border-r border-[#E2E8F0]">
-      <div className="h-14 px-4 border-b border-[#E2E8F0] flex items-center justify-between gap-2">
+    <div className="h-full flex flex-col bg-white border-r border-[#DDE3EA]">
+      {/* Brand header */}
+      <div className="h-14 px-3.5 border-b border-[#DDE3EA] flex items-center justify-between gap-2 bg-[#F6F8FC]/60">
         {!collapsed && (
-          <span className="text-base font-bold tracking-tight text-[#0F172A] truncate">
-            Recova HR
-          </span>
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 rounded-lg bg-[#1A73E8] text-white flex items-center justify-center text-xs font-bold shrink-0">
+              R
+            </div>
+            <div className="min-w-0">
+              <div className="text-[14px] font-bold tracking-tight text-[#0F172A] truncate leading-tight">
+                Recova HR
+              </div>
+              <div className="text-[10px] font-medium text-[#64748B] truncate leading-tight">
+                Talent &amp; Ops Suite
+              </div>
+            </div>
+          </div>
         )}
         <button
           onClick={() => setSidebarCollapsed((c) => !c)}
-          className="hidden lg:inline-flex p-1.5 text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-md cursor-pointer"
+          className="hidden lg:inline-flex p-1.5 text-[#64748B] hover:text-[#1967D2] hover:bg-[#E8F0FE] rounded-lg cursor-pointer transition-colors"
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
         </button>
         <button
           onClick={() => setMobileMenuOpen(false)}
-          className="lg:hidden p-1.5 text-[#64748B] hover:text-[#0F172A] rounded-md cursor-pointer"
+          className="lg:hidden p-1.5 text-[#64748B] hover:text-[#0F172A] rounded-lg cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto py-3 px-2.5 space-y-0.5">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const active = view === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => navigate(item.id)}
-              title={collapsed ? item.label : undefined}
-              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                active
-                  ? 'bg-[#EFF6FF] text-[#1D4ED8]'
-                  : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
-              }`}
-            >
-              <Icon className="w-4 h-4 shrink-0" />
-              {!collapsed && <span className="truncate">{item.label}</span>}
-            </button>
-          );
-        })}
+      {/* Categorized Navigation */}
+      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-3.5">
+        {visibleGroups.map((group, gIdx) => (
+          <div key={group.key}>
+            {!collapsed ? (
+              <div className="flex items-center gap-1.5 px-2.5 pb-1.5">
+                <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${group.dotClass}`} />
+                <span
+                  className={`text-[10.5px] font-semibold uppercase tracking-wider truncate ${group.headerTextClass}`}
+                >
+                  {group.label}
+                </span>
+              </div>
+            ) : gIdx > 0 ? (
+              <div className="mx-2 mb-2 border-t border-[#DDE3EA]" />
+            ) : null}
+
+            <div className="space-y-0.5">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = view === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => navigate(item.id)}
+                    title={collapsed ? `${group.label} · ${item.label}` : undefined}
+                    className={`group w-full flex items-center ${
+                      collapsed ? 'justify-center' : ''
+                    } gap-2.5 px-2.5 py-[7px] rounded-lg text-[12.5px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      active
+                        ? `${group.activeBgClass} ${group.activeTextClass} font-semibold`
+                        : 'text-[#475569] font-medium hover:bg-[#F0F4F9] hover:text-[#0F172A]'
+                    }`}
+                  >
+                    <Icon
+                      className={`w-4 h-4 shrink-0 transition-colors ${
+                        active ? group.activeIconClass : `text-[#64748B] ${group.hoverIconClass}`
+                      }`}
+                    />
+                    {!collapsed && <span className="truncate">{item.label}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
-      <div className="p-3 border-t border-[#E2E8F0] space-y-2.5">
+      {/* Footer Profile */}
+      <div className="p-3 border-t border-[#DDE3EA] bg-[#F6F8FC]/60 space-y-2">
         {!collapsed && (
           <div className="px-1.5 min-w-0">
             <div className="text-xs font-semibold text-[#0F172A] truncate">{profile.fullName}</div>
@@ -326,7 +479,7 @@ export default function App() {
         )}
         <button
           onClick={() => logOut()}
-          className="w-full flex items-center justify-center lg:justify-start gap-2 px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:text-[#B91C1C] hover:bg-[#FEF2F2] rounded-md transition-colors cursor-pointer"
+          className="w-full flex items-center justify-center lg:justify-start gap-2 px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:text-[#B91C1C] hover:bg-[#FEF2F2] rounded-lg transition-colors cursor-pointer"
           title="Sign out"
         >
           <LogOut className="w-3.5 h-3.5 shrink-0" />
@@ -337,11 +490,11 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex text-[#0F172A]">
+    <div className="min-h-screen bg-[#F6F8FC] flex text-[#0F172A]">
       {/* Desktop Sidebar */}
       <aside
         className={`hidden lg:block shrink-0 transition-[width] duration-150 ${
-          sidebarCollapsed ? 'w-16' : 'w-[248px]'
+          sidebarCollapsed ? 'w-16' : 'w-[252px]'
         } sticky top-0 h-screen`}
       >
         {sidebarContent(sidebarCollapsed)}
@@ -350,7 +503,7 @@ export default function App() {
       {/* Mobile Sidebar */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-40 lg:hidden flex">
-          <div className="w-[248px] h-full">{sidebarContent(false)}</div>
+          <div className="w-[252px] h-full">{sidebarContent(false)}</div>
           <div
             className="flex-1 bg-[#0F172A]/25"
             onClick={() => setMobileMenuOpen(false)}
@@ -360,34 +513,60 @@ export default function App() {
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-14 bg-white border-b border-[#E2E8F0] px-4 lg:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="h-14 bg-white border-b border-[#DDE3EA] px-4 lg:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-1.5 text-[#475569] hover:bg-[#F1F5F9] rounded-md cursor-pointer"
+              className="lg:hidden p-1.5 text-[#475569] hover:bg-[#F0F4F9] rounded-lg cursor-pointer"
             >
               <Menu className="w-4 h-4" />
             </button>
             <div className="flex items-center gap-2 text-xs text-[#64748B] truncate">
-              <span className="hidden sm:inline font-medium text-[#475569]">Recova HR</span>
-              <span className="hidden sm:inline">/</span>
-              <span className="font-semibold text-[#0F172A] truncate">{activeLabel}</span>
+              <span
+                className={`hidden sm:inline-flex items-center rounded border px-1.5 py-0.5 text-[10.5px] font-semibold tracking-wide ${activeGroup.kickerClass}`}
+              >
+                {activeGroup.label}
+              </span>
+              <span className="hidden sm:inline text-[#CBD5E1]">/</span>
+              <span className="text-[13.5px] font-semibold text-[#0F172A] truncate">
+                {activeLabel}
+              </span>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEV_AUTH === 'true' && devPersona && (
+              <label
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-2 py-1 text-[11px] font-semibold text-[#B45309]"
+                title="Local-only role switcher (disabled in production builds)"
+              >
+                <span className="font-mono uppercase tracking-wide hidden sm:inline">DEV</span>
+                <select
+                  aria-label="Switch local dev role"
+                  value={devPersona}
+                  onChange={(e) => signInAsDevPersona(e.target.value as DevPersonaKey)}
+                  className="bg-transparent text-xs font-semibold text-[#92400E] focus:outline-none cursor-pointer"
+                >
+                  {DEV_PERSONAS.map((p) => (
+                    <option key={p.key} value={p.key}>
+                      {p.shortLabel}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <button
               onClick={() => setIsDark((d) => !d)}
               title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
               aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="inline-flex items-center justify-center w-8 h-8 text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-md shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center w-8 h-8 text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] hover:text-[#1967D2] rounded-lg shrink-0 cursor-pointer transition-colors"
             >
               {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
             </button>
             {perms.duplicates.canView && (
               <button
                 onClick={() => navigate('duplicates')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] hover:text-[#1967D2] rounded-lg whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
                 <Search className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Check Duplicate</span>
@@ -396,7 +575,7 @@ export default function App() {
             {perms.candidates.canEdit && (
               <button
                 onClick={() => setAddModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#1A73E8] hover:bg-[#1557B0] rounded-lg whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Candidate</span>
@@ -413,7 +592,7 @@ export default function App() {
           }`}
         >
           {!perms[view as ModuleKey]?.canView ? (
-            <div className="bg-white border border-[#FECACA] rounded-lg p-8 max-w-lg space-y-2">
+            <div className="bg-white border border-[#FECACA] rounded-xl p-8 max-w-lg space-y-2">
               <h2 className="text-base font-semibold text-[#B91C1C]">Access Restricted</h2>
               <p className="text-sm text-[#475569]">
                 You do not have permission to view <strong>{activeLabel}</strong>. Ask an administrator in the Admin Panel to update your module access.
@@ -484,6 +663,7 @@ export default function App() {
               onNotify={notify}
               refreshKey={refreshKey}
               onMutated={handleMutated}
+              canEdit={perms.offers.canEdit}
             />
           ) : view === 'joined' ? (
             <JoinedEmployeesView
@@ -491,15 +671,21 @@ export default function App() {
               refreshKey={refreshKey}
               onMutated={handleMutated}
               onJumpToExits={() => navigate('exits')}
+              canEdit={perms.joined.canEdit}
             />
           ) : view === 'exits' ? (
             <ExitsView
               onNotify={notify}
               refreshKey={refreshKey}
               onMutated={handleMutated}
+              canEdit={perms.exits.canEdit}
             />
           ) : view === 'import' ? (
-            <CsvImportView onMutated={handleMutated} onNotify={notify} />
+            <CsvImportView
+              onMutated={handleMutated}
+              onNotify={notify}
+              permissions={perms}
+            />
           ) : view === 'commercial' ? (
             <CommercialDataView
               permission={perms.commercial}
@@ -538,10 +724,10 @@ export default function App() {
       {/* Toast */}
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-md border text-xs font-medium ${
+          className={`fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg border text-xs font-medium shadow-md ${
             toast.type === 'error'
               ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
-              : 'bg-white border-[#E2E8F0] text-[#0F172A]'
+              : 'bg-white border-[#DDE3EA] text-[#0F172A]'
           }`}
         >
           {toast.message}

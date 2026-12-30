@@ -2,14 +2,16 @@ import { useEffect, useState } from 'react';
 import { api, type ExitItem } from '../lib/api';
 import { FNF_STATUS_OPTIONS, formatDateShort } from '../shared/ats';
 import { Plus } from 'lucide-react';
+import { BulkImportControls } from './BulkImportControls';
 
 interface ExitsViewProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void;
   refreshKey: number;
   onMutated: () => void;
+  canEdit?: boolean;
 }
 
-export function ExitsView({ onNotify, refreshKey, onMutated }: ExitsViewProps) {
+export function ExitsView({ onNotify, refreshKey, onMutated, canEdit = true }: ExitsViewProps) {
   const [exits, setExits] = useState<ExitItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -56,11 +58,19 @@ export function ExitsView({ onNotify, refreshKey, onMutated }: ExitsViewProps) {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">Exit Management</h1>
-        <p className="text-sm text-[#64748B] mt-0.5">
-          Track notice period, last working day, asset return, full-and-final settlement, and spin up replacement openings in one click.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">Exit Management</h1>
+          <p className="text-sm text-[#64748B] mt-0.5">
+            Track notice period, last working day, asset return, full-and-final settlement, and spin up replacement openings in one click.
+          </p>
+        </div>
+        <BulkImportControls
+          moduleKey="exits"
+          canEdit={canEdit}
+          onImported={onMutated}
+          compact
+        />
       </div>
 
       <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">

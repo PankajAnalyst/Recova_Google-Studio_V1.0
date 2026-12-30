@@ -25,6 +25,7 @@ import {
 import { getInterviewStatusTone } from '../shared/ats';
 import type { EffectiveModulePermission } from '../shared/rbac';
 import { InterviewRoundModal } from './InterviewRoundModal';
+import { BulkImportControls } from './BulkImportControls';
 
 interface InternalInterviewTrackerViewProps {
   clients: ClientItem[];
@@ -284,10 +285,16 @@ export function InternalInterviewTrackerView({
             <span>Client Tracker</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
+          <BulkImportControls
+            moduleKey="internal_interviews"
+            canEdit={permission.canEdit}
+            onImported={onMutated}
+            compact
+          />
           {permission.canExport && (
             <button
               onClick={handleExport}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-md cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export CSV</span>

@@ -108,6 +108,7 @@ export const REASON_FOR_CHANGE_OPTIONS = [
 ] as const;
 
 export const ROUND_TYPES = ['Internal', 'L1', 'L2', 'L3', 'Manager', 'HR'] as const;
+export const CLIENT_ROUND_TYPES = ['L1', 'L2', 'L3', 'Manager', 'HR'] as const;
 
 export const ROUND_STATUSES = [
   'Scheduled',
@@ -117,6 +118,65 @@ export const ROUND_STATUSES = [
   'No Show',
   'Rescheduled',
 ] as const;
+
+export const INTERVIEW_ATTENDANCE_OPTIONS = [
+  'Pending',
+  'Joined',
+  'No Show',
+  'Rescheduled',
+  'Cancelled',
+] as const;
+
+export const INTERVIEW_SCORE_OPTIONS = ['Strong', 'Good', 'Average', 'Weak'] as const;
+
+export const MEETING_MODE_OPTIONS = [
+  'Video Call',
+  'Google Meet',
+  'MS Teams',
+  'Zoom',
+  'Phone Call',
+  'In-Person',
+] as const;
+
+export function getInterviewStatusTone(status: string | null | undefined): string {
+  const s = (status || '').trim();
+  if (
+    s === 'Screen Select' ||
+    s === 'Completed - Selected' ||
+    s === 'L1 Select' ||
+    s === 'L2 Select' ||
+    s === 'L3 / Manager Select' ||
+    s === 'Final Select' ||
+    s === 'Joined'
+  ) {
+    return 'bg-[#ECFDF5] text-[#047857] border border-[#6EE7B7]';
+  }
+  if (s === 'Scheduled' || s === 'Interview Scheduled' || s === 'To be Interviewed') {
+    return 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#93C5FD]';
+  }
+  if (
+    s === 'Feedback Pending' ||
+    s === 'Interviewed - Feedback Pending' ||
+    s === 'Shortlisting Pending' ||
+    s === 'Pending' ||
+    s === 'Rescheduled'
+  ) {
+    return 'bg-[#FFFBEB] text-[#B45309] border border-[#FCD34D]';
+  }
+  if (
+    s === 'Screen Reject' ||
+    s === 'Completed - Rejected' ||
+    s === 'L1 Reject' ||
+    s === 'L2 Reject' ||
+    s === 'Backout' ||
+    s === 'Backout/Dropped' ||
+    s === 'No Show' ||
+    s === 'Cancelled'
+  ) {
+    return 'bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA]';
+  }
+  return 'bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1]';
+}
 
 export const OFFER_ACCEPTANCE_OPTIONS = [
   'Draft',

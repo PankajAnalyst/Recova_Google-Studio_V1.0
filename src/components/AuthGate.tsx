@@ -1,10 +1,26 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { signInWithGoogle } from '../lib/firebase';
-import { ShieldCheck, Users, GitPullRequest, FileSpreadsheet, ArrowRight } from 'lucide-react';
+import { ShieldCheck, Users, GitPullRequest, FileSpreadsheet, ArrowRight, Moon, Sun } from 'lucide-react';
 
 export function AuthGate() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('recova-theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      localStorage.setItem('recova-theme', isDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage errors
+    }
+  }, [isDark]);
 
   const handleSignIn = async () => {
     setError(null);
@@ -24,15 +40,25 @@ export function AuthGate() {
       <header className="w-full border-b border-[#E2E8F0] bg-white">
         <div className="max-w-6xl mx-auto px-8 h-16 flex items-center justify-between gap-8">
           <span className="text-lg font-bold tracking-tight text-[#0F172A] whitespace-nowrap shrink-0">
-            TalentLedger
+            Recova HR
           </span>
-          <button
-            onClick={handleSignIn}
-            disabled={loading}
-            className="px-4 py-2 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 cursor-pointer"
-          >
-            {loading ? 'Signing in...' : 'Sign in with Google'}
-          </button>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              onClick={() => setIsDark((d) => !d)}
+              title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+              aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="inline-flex items-center justify-center w-9 h-9 text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-lg cursor-pointer"
+            >
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={handleSignIn}
+              disabled={loading}
+              className="px-4 py-2 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 cursor-pointer"
+            >
+              {loading ? 'Signing in...' : 'Sign in with Google'}
+            </button>
+          </div>
         </div>
       </header>
 

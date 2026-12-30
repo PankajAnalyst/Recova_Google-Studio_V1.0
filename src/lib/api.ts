@@ -87,12 +87,24 @@ export interface InterviewRoundItem {
   id: number;
   applicationId: number;
   roundType: string;
+  roundNumber?: number;
   scheduledAt: string | null;
   interviewerName: string | null;
+  panelEmail?: string | null;
+  clientSpoc?: string | null;
+  shortlistedBy?: string | null;
   meetingMode: string | null;
+  meetingLink?: string | null;
+  slotConfirmed?: boolean;
+  attendanceStatus?: string;
   status: string;
+  rating?: number | null;
+  techSkillsScore?: string | null;
+  commScore?: string | null;
   feedback: string | null;
+  nextAction?: string | null;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface OfferQueueItem {
@@ -394,7 +406,7 @@ export const api = {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `talentledger_export_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `recova_hr_export_${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -479,7 +491,7 @@ export const api = {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `talentledger_rate_cards_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `recova_hr_rate_cards_${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -505,6 +517,71 @@ export const api = {
     authFetch(`/api/commercial/deployments/${id}`, { method: 'DELETE' }).then((r) =>
       parseJson<{ ok: boolean }>(r),
     ),
+
+  // Internal & Client Interview Trackers
+  getInternalInterviews: (filters: Record<string, string | undefined> = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(filters).forEach(([k, v]) => {
+      if (v && v !== 'All') qs.set(k, v);
+    });
+    return authFetch(`/api/interviews/internal?${qs.toString()}`).then((r) =>
+      parseJson<{ items: InternalInterviewItem[]; summary: InternalInterviewSummary }>(r),
+    );
+  },
+  getEligibleForInternal: () =>
+    authFetch('/api/interviews/eligible-internal').then((r) =>
+      parseJson<{ candidates: EligibleInternalCandidate[] }>(r),
+    ),
+  getClientInterviews: (filters: Record<string, string | undefined> = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(filters).forEach(([k, v]) => {
+      if (v && v !== 'All') qs.set(k, v);
+    });
+    return authFetch(`/api/interviews/client?${qs.toString()}`).then((r) =>
+      parseJson<{ items: ClientInterviewItem[]; summary: ClientInterviewSummary }>(r),
+    );
+  },
+  scheduleInterviewRound: (payload: Record<string, unknown>) =>
+    authFetch('/api/interviews/schedule', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }).then((r) => parseJson<{ round: InterviewRoundItem }>(r)),
+  updateInterviewRound: (roundId: number, payload: Record<string, unknown>) =>
+    authFetch(`/api/interviews/${roundId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }).then((r) => parseJson<{ round: InterviewRoundItem }>(r)),
+  interviewHandoff: (applicationId: number, payload: Record<string, unknown>) =>
+    authFetch(`/api/interviews/applications/${applicationId}/handoff`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }).then((r) => parseJson<{ ok: boolean }>(r)),
+  downloadInternalInterviewsCsv: async () => {
+    const res = await authFetch('/api/interviews/internal/export');
+    if (!res.ok) throw new Error('Unable to export Internal Interview Tracker');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `recova_hr_internal_interviews_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+  downloadClientInterviewsCsv: async () => {
+    const res = await authFetch('/api/interviews/client/export');
+    if (!res.ok) throw new Error('Unable to export Client Interview Tracker');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `recova_hr_client_interviews_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
 };
 
 export interface AdminUserItem {
@@ -589,4 +666,82 @@ export interface DeploymentSummary {
   totalMonthlyBillingLpa: number;
   totalAnnualMarginLpa: number;
   avgMarginPct: number;
+}
+
+export interface InterviewTrackerBaseItem {
+  applicationId: number;
+  candidateId: number;
+  candidateName: string;
+  primaryPhone: string;
+  email: string | null;
+  totalExpYears: number | null;
+  currentTotalCtc: number | null;
+  expectedCtc: number | null;
+  officialNoticeDays: number | null;
+  canJoinIn: string | null;
+  currentLocation: string | null;
+  workingMode: string | null;
+  commSkillsRating: number | null;
+  openingId: number;
+  profileName: string;
+  hiringManager: string | null;
+  clientId: number;
+  clientName: string;
+  ownerUserId: number;
+  ownerName: string;
+  sourcedDate: string;
+  internalScreening: string;
+  sharedWithClient: string;
+  sharedWithClientDate: string | null;
+  clientStageStatus: string;
+  currentStage: string;
+  comments: string | null;
+  updatedAt: string;
+  offerId: number | null;
+  offerStatus: string | null;
+  employeeId: number | null;
+  bucket: string;
+  latestRound: InterviewRoundItem | null;
+  roundsCount: number;
+}
+
+export interface InternalInterviewItem extends InterviewTrackerBaseItem {
+  internalRounds: InterviewRoundItem[];
+}
+
+export interface ClientInterviewItem extends InterviewTrackerBaseItem {
+  clientRounds: InterviewRoundItem[];
+}
+
+export interface InternalInterviewSummary {
+  total: number;
+  awaitingSlot: number;
+  scheduled: number;
+  feedbackPending: number;
+  passedReadyToShare: number;
+  sharedWithClient: number;
+  rejectedOrNoShow: number;
+}
+
+export interface ClientInterviewSummary {
+  total: number;
+  shortlistingPending: number;
+  toBeInterviewed: number;
+  scheduled: number;
+  feedbackPending: number;
+  roundSelected: number;
+  finalSelected: number;
+  rejectedOrDropped: number;
+}
+
+export interface EligibleInternalCandidate {
+  applicationId: number;
+  candidateName: string;
+  primaryPhone: string;
+  clientName: string;
+  profileName: string;
+  ownerName: string;
+  currentStage: string;
+  totalExpYears: number | null;
+  expectedCtc: number | null;
 }

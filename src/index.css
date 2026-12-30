@@ -51,3 +51,180 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #94A3B8;
 }
+
+/* ============================================
+   Recova HR — Crisp Slate Dark Theme (:root.dark)
+   ============================================ */
+:root.dark {
+  color-scheme: dark;
+  --color-canvas: #0B1120;
+  --color-surface: #111827;
+  --color-line: #1F2937;
+  --color-ink: #F1F5F9;
+  --color-ink-secondary: #CBD5E1;
+  --color-ink-muted: #94A3B8;
+  --color-accent: #3B82F6;
+  --color-accent-hover: #2563EB;
+}
+
+:root.dark html,
+:root.dark body {
+  background-color: #0B1120 !important;
+  color: #F1F5F9 !important;
+}
+
+/* Surfaces */
+:root.dark .bg-\[\#F8FAFC\],
+:root.dark .bg-\[\#F8FAFC\]\/60 {
+  background-color: #0B1120 !important;
+}
+:root.dark .bg-white {
+  background-color: #111827 !important;
+}
+:root.dark .bg-\[\#F1F5F9\],
+:root.dark .bg-\[\#F1F5F9\]\/70 {
+  background-color: #182234 !important;
+}
+:root.dark .hover\:bg-\[\#F8FAFC\]:hover {
+  background-color: #172033 !important;
+}
+:root.dark .hover\:bg-\[\#F1F5F9\]:hover {
+  background-color: #1E293B !important;
+}
+:root.dark .bg-\[\#EFF6FF\] {
+  background-color: rgba(37, 99, 235, 0.18) !important;
+}
+:root.dark .bg-\[\#FEF2F2\],
+:root.dark .hover\:bg-\[\#FEF2F2\]:hover {
+  background-color: rgba(185, 28, 28, 0.16) !important;
+}
+
+/* Borders & Dividers */
+:root.dark .border-\[\#E2E8F0\],
+:root.dark .divide-\[\#E2E8F0\] > :not(:last-child) {
+  border-color: #1F2937 !important;
+}
+:root.dark .border-\[\#F1F5F9\],
+:root.dark .divide-\[\#F1F5F9\] > :not(:last-child) {
+  border-color: #1A2436 !important;
+}
+:root.dark .border-\[\#CBD5E1\],
+:root.dark .hover\:border-\[\#CBD5E1\]:hover {
+  border-color: #334155 !important;
+}
+:root.dark .border-\[\#FECACA\] {
+  border-color: rgba(248, 113, 113, 0.4) !important;
+}
+:root.dark .border-\[\#BBF7D0\] {
+  border-color: rgba(52, 211, 153, 0.35) !important;
+}
+:root.dark .bg-\[\#E2E8F0\] {
+  background-color: #1F2937 !important;
+}
+
+/* Typography */
+:root.dark .text-\[\#0F172A\],
+:root.dark .hover\:text-\[\#0F172A\]:hover,
+:root.dark .group:hover .group-hover\:text-\[\#0F172A\] {
+  color: #F1F5F9 !important;
+}
+:root.dark .text-\[\#334155\] {
+  color: #CBD5E1 !important;
+}
+:root.dark .text-\[\#475569\] {
+  color: #94A3B8 !important;
+}
+:root.dark .text-\[\#64748B\] {
+  color: #94A3B8 !important;
+}
+:root.dark .text-\[\#94A3B8\] {
+  color: #64748B !important;
+}
+:root.dark .text-\[\#1D4ED8\] {
+  color: #60A5FA !important;
+}
+:root.dark .text-\[\#15803D\] {
+  color: #34D399 !important;
+}
+:root.dark .text-\[\#B45309\] {
+  color: #FBBF24 !important;
+}
+:root.dark .text-\[\#B91C1C\],
+:root.dark .hover\:text-\[\#B91C1C\]:hover {
+  color: #F87171 !important;
+}
+:root.dark .text-\[\#7F1D1D\] {
+  color: #FCA5A5 !important;
+}
+:root.dark .text-\[\#6D28D9\] {
+  color: #A78BFA !important;
+}
+
+/* Native form controls */
+:root.dark input,
+:root.dark select,
+:root.dark textarea {
+  background-color: #0F172A;
+  color: #F1F5F9;
+  border-color: #2A364B;
+}
+:root.dark input::placeholder,
+:root.dark textarea::placeholder {
+  color: #64748B;
+}
+:root.dark option {
+  background-color: #111827;
+  color: #F1F5F9;
+}
+
+/* Color-coded Experience Slab & Daily Rate badges in Dark Mode */
+:root.dark .bg-\[\#ECFDF5\] {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  color: #34D399 !important;
+  border-color: rgba(16, 185, 129, 0.45) !important;
+}
+:root.dark .bg-\[\#EFF6FF\].border-\[\#93C5FD\] {
+  background-color: rgba(59, 130, 246, 0.16) !important;
+  color: #60A5FA !important;
+  border-color: rgba(59, 130, 246, 0.45) !important;
+}
+:root.dark .bg-\[\#FFFBEB\] {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+  color: #FBBF24 !important;
+  border-color: rgba(245, 158, 11, 0.45) !important;
+}
+:root.dark .bg-\[\#FFF7ED\] {
+  background-color: rgba(249, 115, 22, 0.16) !important;
+  color: #FB923C !important;
+  border-color: rgba(249, 115, 22, 0.45) !important;
+}
+:root.dark .bg-\[\#F5F3FF\] {
+  background-color: rgba(139, 92, 246, 0.18) !important;
+  color: #A78BFA !important;
+  border-color: rgba(139, 92, 246, 0.45) !important;
+}
+
+/* Benchmark SVG chart in Dark Mode */
+:root.dark svg line[stroke="#E2E8F0"] {
+  stroke: #1F2937 !important;
+}
+:root.dark svg rect[fill="#F1F5F9"] {
+  fill: rgba(51, 65, 85, 0.35) !important;
+}
+:root.dark svg text[fill="#334155"] {
+  fill: #CBD5E1 !important;
+}
+:root.dark svg text[fill="#1D4ED8"] {
+  fill: #60A5FA !important;
+}
+:root.dark svg text[fill="#6D28D9"] {
+  fill: #A78BFA !important;
+}
+
+/* Dark scrollbars */
+:root.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+:root.dark ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}

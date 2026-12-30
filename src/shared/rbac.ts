@@ -4,6 +4,8 @@ export type ModuleKey =
   | 'dashboard'
   | 'candidates'
   | 'pipeline'
+  | 'internal_interviews'
+  | 'client_interviews'
   | 'duplicates'
   | 'openings'
   | 'offers'
@@ -66,6 +68,24 @@ export const MODULE_LIST: ModuleMeta[] = [
     group: 'Core ATS',
     supportsDataScope: true,
     supportsExport: false,
+    supportsDelete: false,
+  },
+  {
+    key: 'internal_interviews',
+    label: 'Internal Interview Tracker',
+    description: 'Shortlisted candidates, internal slots, ratings, and Share with Client handoff',
+    group: 'Core ATS',
+    supportsDataScope: true,
+    supportsExport: true,
+    supportsDelete: false,
+  },
+  {
+    key: 'client_interviews',
+    label: 'Client Interview Tracker',
+    description: 'Client-shortlisted slots, L1/L2/L3/Manager/HR rounds, outcomes, and Offer handoff',
+    group: 'Core ATS',
+    supportsDataScope: true,
+    supportsExport: true,
     supportsDelete: false,
   },
   {
@@ -171,6 +191,8 @@ export const ROLE_PRESET_META: Record<
       dashboard: { ...ALL_TRUE_ALL },
       candidates: { ...ALL_TRUE_ALL },
       pipeline: { ...ALL_TRUE_ALL },
+      internal_interviews: { ...ALL_TRUE_ALL },
+      client_interviews: { ...ALL_TRUE_ALL },
       duplicates: { ...ALL_TRUE_ALL },
       openings: { ...ALL_TRUE_ALL },
       offers: { ...ALL_TRUE_ALL },
@@ -188,6 +210,8 @@ export const ROLE_PRESET_META: Record<
       dashboard: { canView: true, canEdit: false, canDelete: false, canExport: false, dataScope: 'all' },
       candidates: { ...NONE_PERM },
       pipeline: { ...NONE_PERM },
+      internal_interviews: { ...NONE_PERM },
+      client_interviews: { ...NONE_PERM },
       duplicates: { ...NONE_PERM },
       openings: { canView: true, canEdit: false, canDelete: false, canExport: false, dataScope: 'all' },
       offers: { ...NONE_PERM },
@@ -205,6 +229,8 @@ export const ROLE_PRESET_META: Record<
       dashboard: { canView: true, canEdit: false, canDelete: false, canExport: false, dataScope: 'all' },
       candidates: { canView: true, canEdit: true, canDelete: false, canExport: true, dataScope: 'all' },
       pipeline: { canView: true, canEdit: true, canDelete: false, canExport: false, dataScope: 'all' },
+      internal_interviews: { canView: true, canEdit: true, canDelete: false, canExport: true, dataScope: 'all' },
+      client_interviews: { canView: true, canEdit: true, canDelete: false, canExport: true, dataScope: 'all' },
       duplicates: { canView: true, canEdit: false, canDelete: false, canExport: false, dataScope: 'all' },
       openings: { canView: true, canEdit: true, canDelete: false, canExport: false, dataScope: 'all' },
       offers: { canView: true, canEdit: true, canDelete: false, canExport: false, dataScope: 'all' },
@@ -222,6 +248,8 @@ export const ROLE_PRESET_META: Record<
       dashboard: { canView: true, canEdit: false, canDelete: false, canExport: false, dataScope: 'own' },
       candidates: { canView: true, canEdit: true, canDelete: true, canExport: true, dataScope: 'own' },
       pipeline: { canView: true, canEdit: true, canDelete: false, canExport: false, dataScope: 'own' },
+      internal_interviews: { canView: true, canEdit: true, canDelete: false, canExport: true, dataScope: 'own' },
+      client_interviews: { canView: true, canEdit: true, canDelete: false, canExport: true, dataScope: 'own' },
       duplicates: { canView: true, canEdit: false, canDelete: false, canExport: false, dataScope: 'all' },
       openings: { canView: true, canEdit: true, canDelete: false, canExport: false, dataScope: 'all' },
       offers: { canView: true, canEdit: true, canDelete: false, canExport: false, dataScope: 'own' },
@@ -239,6 +267,8 @@ export const ROLE_PRESET_META: Record<
       dashboard: { canView: true, canEdit: false, canDelete: false, canExport: false, dataScope: 'own' },
       candidates: { canView: true, canEdit: false, canDelete: false, canExport: false, dataScope: 'own' },
       pipeline: { canView: true, canEdit: false, canDelete: false, canExport: false, dataScope: 'own' },
+      internal_interviews: { canView: true, canEdit: false, canDelete: false, canExport: false, dataScope: 'own' },
+      client_interviews: { canView: true, canEdit: false, canDelete: false, canExport: false, dataScope: 'own' },
       duplicates: { canView: true, canEdit: false, canDelete: false, canExport: false, dataScope: 'all' },
       openings: { canView: true, canEdit: false, canDelete: false, canExport: false, dataScope: 'all' },
       offers: { ...NONE_PERM },

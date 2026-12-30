@@ -165,15 +165,30 @@ export const interviewRounds = pgTable(
       .references(() => applications.id, { onDelete: 'cascade' })
       .notNull(),
     roundType: text('round_type').notNull(), // 'Internal' | 'L1' | 'L2' | 'L3' | 'Manager' | 'HR'
+    roundNumber: integer('round_number').notNull().default(1),
     scheduledAt: text('scheduled_at'), // ISO string or YYYY-MM-DD HH:mm
     interviewerName: text('interviewer_name'),
+    panelEmail: text('panel_email'),
+    clientSpoc: text('client_spoc'),
+    shortlistedBy: text('shortlisted_by'),
     meetingMode: text('meeting_mode').default('Video Call'),
+    meetingLink: text('meeting_link'),
+    slotConfirmed: boolean('slot_confirmed').notNull().default(false),
+    attendanceStatus: text('attendance_status').notNull().default('Pending'), // 'Pending' | 'Joined' | 'No Show' | 'Rescheduled' | 'Cancelled'
     status: text('status').notNull().default('Scheduled'),
+    rating: numeric('rating', { precision: 3, scale: 1 }),
+    techSkillsScore: text('tech_skills_score'),
+    commScore: text('comm_score'),
     feedback: text('feedback'),
+    nextAction: text('next_action'),
     createdByUserId: integer('created_by_user_id').references(() => users.id),
     createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
-  (table) => [index('interview_rounds_app_idx').on(table.applicationId)],
+  (table) => [
+    index('interview_rounds_app_idx').on(table.applicationId),
+    index('interview_rounds_type_status_idx').on(table.roundType, table.status),
+  ],
 );
 
 export const offers = pgTable(

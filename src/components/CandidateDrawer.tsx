@@ -259,15 +259,56 @@ export function CandidateDrawer({
                 </>
               )}
             </div>
-            <button
-              onClick={() => {
-                onClose();
-                onJumpToOffers();
-              }}
-              className="text-xs font-medium text-[#1D4ED8] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Manage Offer / DOJ →
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {detail.internalScreening === 'NA' && detail.sharedWithClient !== 'Yes' && (
+                <button
+                  onClick={async () => {
+                    try {
+                      await api.interviewHandoff(applicationId, {
+                        action: 'move_to_internal',
+                        shortlistedBy: 'Team Lead',
+                      });
+                      onNotify(`Moved ${detail.candidateName} to Internal Interview Tracker.`);
+                      onMutated();
+                      await load(applicationId);
+                    } catch (err) {
+                      onNotify(err instanceof Error ? err.message : 'Move failed.', 'error');
+                    }
+                  }}
+                  className="px-2 py-1 text-[11px] font-medium text-[#1D4ED8] bg-[#EFF6FF] border border-[#93C5FD] rounded hover:bg-[#DBEAFE] whitespace-nowrap cursor-pointer"
+                >
+                  → Internal Tracker
+                </button>
+              )}
+              {detail.internalScreening === 'Screen Select' && detail.sharedWithClient !== 'Yes' && (
+                <button
+                  onClick={async () => {
+                    try {
+                      await api.interviewHandoff(applicationId, {
+                        action: 'share_with_client',
+                      });
+                      onNotify(`Shared ${detail.candidateName} with client — moved to Client Tracker.`);
+                      onMutated();
+                      await load(applicationId);
+                    } catch (err) {
+                      onNotify(err instanceof Error ? err.message : 'Share failed.', 'error');
+                    }
+                  }}
+                  className="px-2 py-1 text-[11px] font-medium text-white bg-[#15803D] rounded hover:bg-[#166534] whitespace-nowrap cursor-pointer"
+                >
+                  Share w/ Client →
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  onClose();
+                  onJumpToOffers();
+                }}
+                className="text-xs font-medium text-[#1D4ED8] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Manage Offer / DOJ →
+              </button>
+            </div>
           </div>
         )}
 

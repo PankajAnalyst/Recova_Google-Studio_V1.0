@@ -2,18 +2,22 @@ import { useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import {
   Briefcase,
+  Building2,
   CheckCircle2,
+  ClipboardCheck,
   DollarSign,
   FileSpreadsheet,
   GitPullRequest,
   LayoutDashboard,
   LogOut,
   Menu,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
   Search,
   Shield,
+  Sun,
   UserCheck,
   UserMinus,
   Users,
@@ -32,6 +36,8 @@ import { AuthGate } from './components/AuthGate';
 import { DashboardView } from './components/DashboardView';
 import { CandidatesView } from './components/CandidatesView';
 import { PipelineView } from './components/PipelineView';
+import { InternalInterviewTrackerView } from './components/InternalInterviewTrackerView';
+import { ClientInterviewTrackerView } from './components/ClientInterviewTrackerView';
 import { DuplicateCheckView } from './components/DuplicateCheckView';
 import { OpeningsView } from './components/OpeningsView';
 import { OffersView } from './components/OffersView';
@@ -47,6 +53,8 @@ type ViewId =
   | 'dashboard'
   | 'candidates'
   | 'pipeline'
+  | 'internal_interviews'
+  | 'client_interviews'
   | 'duplicates'
   | 'openings'
   | 'offers'
@@ -79,6 +87,22 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('recova-theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      localStorage.setItem('recova-theme', isDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage errors
+    }
+  }, [isDark]);
 
   const notify = useCallback((message: string, type: 'success' | 'error' = 'success') => {
     setToast({ message, type });
@@ -141,7 +165,7 @@ export default function App() {
   if (!authReady) {
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
-        <div className="text-sm text-[#64748B]">Loading TalentLedger...</div>
+        <div className="text-sm text-[#64748B]">Loading Recova HR...</div>
       </div>
     );
   }
@@ -200,6 +224,8 @@ export default function App() {
       icon: Users,
     },
     { id: 'pipeline', label: 'Pipeline', icon: GitPullRequest },
+    { id: 'internal_interviews', label: 'Internal Interviews', icon: ClipboardCheck },
+    { id: 'client_interviews', label: 'Client Interviews', icon: Building2 },
     { id: 'duplicates', label: 'Duplicate Check', icon: Search },
     { id: 'openings', label: 'Openings & Team', icon: Briefcase },
     { id: 'offers', label: 'Offers & DOJ', icon: CheckCircle2 },
@@ -218,7 +244,7 @@ export default function App() {
       <div className="h-14 px-4 border-b border-[#E2E8F0] flex items-center justify-between gap-2">
         {!collapsed && (
           <span className="text-base font-bold tracking-tight text-[#0F172A] truncate">
-            TalentLedger
+            Recova HR
           </span>
         )}
         <button
@@ -312,13 +338,21 @@ export default function App() {
               <Menu className="w-4 h-4" />
             </button>
             <div className="flex items-center gap-2 text-xs text-[#64748B] truncate">
-              <span className="hidden sm:inline font-medium text-[#475569]">TalentLedger</span>
+              <span className="hidden sm:inline font-medium text-[#475569]">Recova HR</span>
               <span className="hidden sm:inline">/</span>
               <span className="font-semibold text-[#0F172A] truncate">{activeLabel}</span>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => setIsDark((d) => !d)}
+              title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+              aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="inline-flex items-center justify-center w-8 h-8 text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-md shrink-0 cursor-pointer"
+            >
+              {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            </button>
             {perms.duplicates.canView && (
               <button
                 onClick={() => navigate('duplicates')}
@@ -375,6 +409,26 @@ export default function App() {
               onNotify={notify}
               refreshKey={refreshKey}
               onMutated={handleMutated}
+            />
+          ) : view === 'internal_interviews' ? (
+            <InternalInterviewTrackerView
+              clients={clients}
+              permission={perms.internal_interviews}
+              onOpenCandidate={setSelectedAppId}
+              onNotify={notify}
+              refreshKey={refreshKey}
+              onMutated={handleMutated}
+              onJumpToClientTracker={() => navigate('client_interviews')}
+            />
+          ) : view === 'client_interviews' ? (
+            <ClientInterviewTrackerView
+              clients={clients}
+              permission={perms.client_interviews}
+              onOpenCandidate={setSelectedAppId}
+              onNotify={notify}
+              refreshKey={refreshKey}
+              onMutated={handleMutated}
+              onJumpToOffers={() => navigate('offers')}
             />
           ) : view === 'duplicates' ? (
             <DuplicateCheckView />

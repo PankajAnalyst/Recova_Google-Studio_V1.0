@@ -30,6 +30,7 @@ import {
 import { requireAuth, type AuthRequest } from './src/middleware/auth.ts';
 import { getUserEffectivePermissions, seedCommercialDataIfNeeded } from './src/db/rbac-service.ts';
 import { registerAdminAndCommercialRoutes, assertPerm } from './src/routes/admin-commercial.ts';
+import { registerInterviewRoutes, seedInterviewRoundsIfNeeded } from './src/routes/interviews.ts';
 import {
   csvEscape,
   deriveCanonicalStage,
@@ -108,6 +109,7 @@ app.get('/api/me', requireAuth, async (req: AuthRequest, res: Response) => {
     const user = await resolveCurrentUser(req);
     await seedSampleDataIfNeeded(user.id);
     await seedCommercialDataIfNeeded(user.id);
+    await seedInterviewRoundsIfNeeded(user.id);
     const permissions = await getUserEffectivePermissions(user.id, user.role);
     res.json({ user: { ...user, permissions } });
   } catch (error) {
@@ -115,8 +117,9 @@ app.get('/api/me', requireAuth, async (req: AuthRequest, res: Response) => {
   }
 });
 
-// Mount Admin Panel & Commercial Data routes
+// Mount Admin Panel, Commercial Data & Interview Tracker routes
 registerAdminAndCommercialRoutes(app);
+registerInterviewRoutes(app);
 
 // 2. Team directory & admin role management
 app.get('/api/team', requireAuth, async (req: AuthRequest, res: Response) => {
@@ -2394,7 +2397,7 @@ app.get('/api/export/csv', requireAuth, async (req: AuthRequest, res: Response) 
     }
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="talentledger_export.csv"');
+    res.setHeader('Content-Disposition', 'attachment; filename="recova_hr_export.csv"');
     res.send(lines.join('\n'));
   } catch (error) {
     handleRouteError(res, error, 'Unable to export CSV.');
@@ -2419,7 +2422,7 @@ async function startServer() {
 
   const port = Number(process.env.PORT || 3000);
   app.listen(port, '0.0.0.0', () => {
-    console.log(`TalentLedger server listening on http://0.0.0.0:${port}`);
+    console.log(`Recova HR server listening on http://0.0.0.0:${port}`);
   });
 }
 

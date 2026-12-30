@@ -712,7 +712,7 @@ export function registerAdminAndCommercialRoutes(app: Express): void {
         );
       }
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.setHeader('Content-Disposition', 'attachment; filename="talentledger_rate_cards.csv"');
+      res.setHeader('Content-Disposition', 'attachment; filename="recova_hr_rate_cards.csv"');
       res.send(lines.join('\n'));
     } catch (error) {
       handleErr(res, error, 'Unable to export rate cards.');

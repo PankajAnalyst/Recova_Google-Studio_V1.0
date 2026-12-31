@@ -1,3 +1,4 @@
+import { CustomSelect } from './CustomSelect';
 import { useEffect, useMemo, useState } from 'react';
 import {
   api,
@@ -16,10 +17,11 @@ import {
   type FilterChipOption,
 } from './ColumnFilterPopover';
 import { BulkImportControls } from './BulkImportControls';
+import { ConfirmDialog, type ConfirmDialogState } from './ConfirmDialog';
+import { EditModeToggle } from './EditModeToggle';
 import {
   AlertCircle,
   CheckSquare,
-  Download,
   Filter,
   Plus,
   Search,
@@ -125,7 +127,6 @@ export function CandidatesView({
   const [allRows, setAllRows] = useState<ApplicationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [exporting, setExporting] = useState(false);
 
   const [search, setSearch] = useState('');
   const [skill, setSkill] = useState('');
@@ -141,10 +142,34 @@ export function CandidatesView({
     ownerName: [],
   });
 
+  const [editMode, setEditMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkClientStage, setBulkClientStage] = useState('');
   const [rowBusyId, setRowBusyId] = useState<number | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  const toggleEditMode = () => {
+    setEditMode((prev) => {
+      if (prev) {
+        setSelectedIds([]);
+        setBulkClientStage('');
+      }
+      return !prev;
+    });
+  };
+
+  const runConfirm = async () => {
+    if (!confirmDialog) return;
+    setConfirmBusy(true);
+    try {
+      await confirmDialog.onConfirm();
+    } finally {
+      setConfirmBusy(false);
+      setConfirmDialog(null);
+    }
+  };
 
   useEffect(() => {
     setColFilters((prev) => ({
@@ -277,108 +302,185 @@ export function CandidatesView({
     );
   };
 
-  const handleToggleInternal = async (row: ApplicationRow) => {
+  const handleToggleInternal = (row: ApplicationRow) => {
     const isAssigned = Boolean(row.assignedToInternal);
-    setRowBusyId(row.id);
-    try {
-      await api.interviewHandoff(row.id, {
-        action: isAssigned ? 'unassign_internal' : 'move_to_internal',
-        shortlistedBy: user.fullName,
-      });
-      onNotify(
-        isAssigned
-          ? `${row.candidateName} unassigned back to Master Database.`
-          : `${row.candidateName} assigned to Internal Interviews.`,
-      );
-      onMutated();
-    } catch (err) {
-      onNotify(
-        err instanceof Error ? err.message : 'Unable to update internal assignment.',
-        'error',
-      );
-    } finally {
-      setRowBusyId(null);
-    }
+    setConfirmDialog({
+      title: isAssigned ? 'Unassign from Internal Queue?' : 'Assign to Internal Queue?',
+      scopeLabel: `${row.candidateName} · ${row.clientName}`,
+      message: isAssigned
+        ? 'This candidate will be removed from the Internal Interview Tracker and returned to the Master Database.'
+        : 'This candidate will be moved into the Active Internal Interview Tracker queue for screening.',
+      fromValue: isAssigned ? 'Assigned (Internal)' : 'Unassigned',
+      toValue: isAssigned ? 'Unassigned' : 'Assigned (Internal)',
+      tone: isAssigned ? 'warning' : 'info',
+      confirmLabel: isAssigned ? 'Unassign' : 'Assign Internal',
+      onConfirm: async () => {
+        setRowBusyId(row.id);
+        try {
+          await api.interviewHandoff(row.id, {
+            action: isAssigned ? 'unassign_internal' : 'move_to_internal',
+            shortlistedBy: user.fullName,
+          });
+          onNotify(
+            isAssigned
+              ? `${row.candidateName} unassigned back to Master Database.`
+              : `${row.candidateName} assigned to Internal Interviews.`,
+          );
+          onMutated();
+        } catch (err) {
+          onNotify(
+            err instanceof Error ? err.message : 'Unable to update internal assignment.',
+            'error',
+          );
+        } finally {
+          setRowBusyId(null);
+        }
+      },
+    });
   };
 
-  const handleBulkAssignInternal = async () => {
+  const handleBulkAssignInternal = () => {
     if (selectedIds.length === 0) return;
-    setBulkBusy(true);
-    try {
-      const res = await api.bulkAssignInternal(selectedIds, user.fullName);
-      onNotify(
-        `Assigned ${res.succeeded} candidate${res.succeeded === 1 ? '' : 's'} to Internal Interviews${
-          res.skipped > 0 ? ` (${res.skipped} skipped)` : ''
-        }.`,
-      );
-      setSelectedIds([]);
-      onMutated();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Bulk assign failed.', 'error');
-    } finally {
-      setBulkBusy(false);
-    }
+    const count = selectedIds.length;
+    setConfirmDialog({
+      title: 'Assign Selected Candidates to Internal?',
+      scopeLabel: `${count} selected candidate${count === 1 ? '' : 's'}`,
+      message: 'Selected eligible records will be assigned to the Internal Interview Tracker queue.',
+      fromValue: 'Master Database',
+      toValue: 'Internal Interviews',
+      tone: 'info',
+      confirmLabel: `Assign ${count}`,
+      onConfirm: async () => {
+        setBulkBusy(true);
+        try {
+          const res = await api.bulkAssignInternal(selectedIds, user.fullName);
+          onNotify(
+            `Assigned ${res.succeeded} candidate${res.succeeded === 1 ? '' : 's'} to Internal Interviews${
+              res.skipped > 0 ? ` (${res.skipped} skipped)` : ''
+            }.`,
+          );
+          setSelectedIds([]);
+          onMutated();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Bulk assign failed.', 'error');
+        } finally {
+          setBulkBusy(false);
+        }
+      },
+    });
   };
 
-  const handleBulkUnassignInternal = async () => {
+  const handleBulkUnassignInternal = () => {
     if (selectedIds.length === 0) return;
-    setBulkBusy(true);
-    try {
-      const res = await api.bulkUnassignInternal(selectedIds);
-      onNotify(
-        `Unassigned ${res.succeeded} candidate${res.succeeded === 1 ? '' : 's'} back to Master Database${
-          res.skipped > 0 ? ` (${res.skipped} skipped)` : ''
-        }.`,
-      );
-      setSelectedIds([]);
-      onMutated();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Bulk unassign failed.', 'error');
-    } finally {
-      setBulkBusy(false);
-    }
+    const count = selectedIds.length;
+    setConfirmDialog({
+      title: 'Unassign Selected Candidates?',
+      scopeLabel: `${count} selected candidate${count === 1 ? '' : 's'}`,
+      message: 'Selected records will be removed from the Internal Interview queue back to the Master Database.',
+      fromValue: 'Internal Interviews',
+      toValue: 'Master Database',
+      tone: 'warning',
+      confirmLabel: `Unassign ${count}`,
+      onConfirm: async () => {
+        setBulkBusy(true);
+        try {
+          const res = await api.bulkUnassignInternal(selectedIds);
+          onNotify(
+            `Unassigned ${res.succeeded} candidate${res.succeeded === 1 ? '' : 's'} back to Master Database${
+              res.skipped > 0 ? ` (${res.skipped} skipped)` : ''
+            }.`,
+          );
+          setSelectedIds([]);
+          onMutated();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Bulk unassign failed.', 'error');
+        } finally {
+          setBulkBusy(false);
+        }
+      },
+    });
   };
 
-  const handleBulkStageApply = async (nextClientStage: string) => {
+  const handleBulkStageApply = (nextClientStage: string) => {
     if (!nextClientStage || selectedIds.length === 0) return;
-    setBulkBusy(true);
-    try {
-      const res = await api.bulkUpdateStage({
-        applicationIds: selectedIds,
-        clientStageStatus: nextClientStage,
-      });
-      onNotify(
-        `Updated ${res.succeeded} record${res.succeeded === 1 ? '' : 's'} to "${nextClientStage}".`,
-      );
-      setBulkClientStage('');
-      setSelectedIds([]);
-      onMutated();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Bulk stage update failed.', 'error');
-    } finally {
-      setBulkBusy(false);
-    }
+    const count = selectedIds.length;
+    const lower = nextClientStage.toLowerCase();
+    const tone =
+      lower.includes('reject') || lower.includes('drop') || lower.includes('back')
+        ? 'danger'
+        : lower.includes('hold')
+          ? 'warning'
+          : 'info';
+    setConfirmDialog({
+      title: 'Bulk Update Client Stage?',
+      scopeLabel: `${count} selected candidate${count === 1 ? '' : 's'}`,
+      message: 'This will update the client stage status for all selected candidates at once.',
+      fromValue: 'Multiple / Current',
+      toValue: nextClientStage,
+      consequence: 'All affected pipeline metrics and stage trackers will refresh immediately.',
+      tone,
+      confirmLabel: `Update ${count} Record${count === 1 ? '' : 's'}`,
+      onConfirm: async () => {
+        setBulkBusy(true);
+        try {
+          const res = await api.bulkUpdateStage({
+            applicationIds: selectedIds,
+            clientStageStatus: nextClientStage,
+          });
+          onNotify(
+            `Updated ${res.succeeded} record${res.succeeded === 1 ? '' : 's'} to "${nextClientStage}".`,
+          );
+          setBulkClientStage('');
+          setSelectedIds([]);
+          onMutated();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Bulk stage update failed.', 'error');
+        } finally {
+          setBulkBusy(false);
+        }
+      },
+    });
   };
 
-  const handleQuickClientStage = async (row: ApplicationRow, nextClientStage: string) => {
-    try {
-      await api.updateApplication(row.id, { clientStageStatus: nextClientStage });
-      onNotify(`Updated ${row.candidateName} to "${nextClientStage}".`);
-      onMutated();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Failed to update stage.', 'error');
-    }
+  const handleQuickClientStage = (row: ApplicationRow, nextClientStage: string) => {
+    if (!nextClientStage || nextClientStage === row.clientStageStatus) return;
+    const lower = nextClientStage.toLowerCase();
+    const tone =
+      lower.includes('reject') || lower.includes('drop') || lower.includes('back')
+        ? 'danger'
+        : lower.includes('hold') || lower.includes('select') || lower.includes('offer')
+          ? 'warning'
+          : 'info';
+    setConfirmDialog({
+      title: 'Confirm Client Stage Change',
+      scopeLabel: `${row.candidateName} · ${row.clientName}`,
+      message: `Change client stage status for ${row.candidateName}?`,
+      fromValue: row.clientStageStatus || 'NA',
+      toValue: nextClientStage,
+      consequence:
+        tone === 'danger'
+          ? 'This moves the candidate into a closed/rejected status.'
+          : 'This updates the active pipeline stage and dashboard counts.',
+      tone,
+      confirmLabel: 'Confirm Change',
+      onConfirm: async () => {
+        try {
+          await api.updateApplication(row.id, { clientStageStatus: nextClientStage });
+          onNotify(`Updated ${row.candidateName} to "${nextClientStage}".`);
+          onMutated();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Failed to update stage.', 'error');
+        }
+      },
+    });
   };
 
   const handleExport = async () => {
-    setExporting(true);
     try {
       await api.downloadExportCsv();
       onNotify('CSV export downloaded.');
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Export failed.', 'error');
-    } finally {
-      setExporting(false);
     }
   };
 
@@ -411,20 +513,16 @@ export function CandidatesView({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          {Boolean(user.permissions?.candidates?.canEdit) && (
+            <EditModeToggle active={editMode} onToggle={toggleEditMode} />
+          )}
           <BulkImportControls
             moduleKey="candidates"
             canEdit={Boolean(user.permissions?.candidates?.canEdit)}
             onImported={onMutated}
+            onExportCsv={user.permissions?.candidates?.canExport !== false ? handleExport : undefined}
             compact
           />
-          <button
-            onClick={handleExport}
-            disabled={exporting}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>{exporting ? 'Exporting...' : 'Export CSV'}</span>
-          </button>
           <button
             onClick={onOpenAddModal}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
@@ -505,7 +603,7 @@ export function CandidatesView({
       </div>
 
       {/* Bulk Action Toolbar */}
-      {selectedIds.length > 0 && (
+      {editMode && selectedIds.length > 0 && (
         <div className="shrink-0 bg-[#EFF6FF] border border-[#93C5FD] rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#1D4ED8] tabular-nums">
             <CheckSquare className="w-4 h-4" />
@@ -530,12 +628,15 @@ export function CandidatesView({
               <UserMinus className="w-3.5 h-3.5" />
               <span>Unassign</span>
             </button>
-            <select
+            <CustomSelect
               value={bulkClientStage}
               disabled={bulkBusy}
               onChange={(e) => {
-                setBulkClientStage(e.target.value);
-                handleBulkStageApply(e.target.value);
+                const val = e.target.value;
+                if (val) {
+                  setBulkClientStage('');
+                  handleBulkStageApply(val);
+                }
               }}
               className="h-7 px-2 text-xs bg-white border border-[#CBD5E1] rounded-md text-[#334155]"
             >
@@ -545,7 +646,7 @@ export function CandidatesView({
                   {cs}
                 </option>
               ))}
-            </select>
+            </CustomSelect>
             <button
               onClick={() => setSelectedIds([])}
               className="px-2 py-1 text-xs font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
@@ -586,18 +687,22 @@ export function CandidatesView({
             <table className="w-full text-left border-collapse">
               <thead className="sticky top-0 z-20 bg-[#F8FAFC]">
                 <tr className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B] border-b border-[#E2E8F0]">
-                  {/* Frozen Checkbox */}
-                  <th className="sticky left-0 top-0 z-40 w-[34px] min-w-[34px] max-w-[34px] bg-[#F8FAFC] px-2 py-2 border-b border-[#E2E8F0]">
-                    <input
-                      type="checkbox"
-                      checked={allSelected}
-                      onChange={toggleSelectAll}
-                      aria-label="Select all visible candidates"
-                      className="rounded border-[#CBD5E1] cursor-pointer"
-                    />
-                  </th>
+                  {/* Frozen Checkbox (Edit Mode only) */}
+                  {editMode && (
+                    <th className="sticky left-0 top-0 z-40 w-[34px] min-w-[34px] max-w-[34px] bg-[#F8FAFC] px-2 py-2 border-b border-[#E2E8F0]">
+                      <input
+                        type="checkbox"
+                        checked={allSelected}
+                        onChange={toggleSelectAll}
+                        aria-label="Select all visible candidates"
+                        className="rounded border-[#CBD5E1] cursor-pointer"
+                      />
+                    </th>
+                  )}
                   {/* Frozen Candidate */}
-                  <th className="sticky left-[34px] top-0 z-40 w-[166px] min-w-[166px] max-w-[166px] bg-[#F8FAFC] px-2 py-2 whitespace-nowrap border-b border-[#E2E8F0]">
+                  <th
+                    className={`sticky ${editMode ? 'left-[34px]' : 'left-0'} top-0 z-40 w-[166px] min-w-[166px] max-w-[166px] bg-[#F8FAFC] px-2 py-2 whitespace-nowrap border-b border-[#E2E8F0]`}
+                  >
                     <div className="flex items-center justify-between gap-1">
                       <span>Candidate</span>
                       <ColumnFilterPopover
@@ -609,7 +714,9 @@ export function CandidatesView({
                     </div>
                   </th>
                   {/* Frozen Client · Position (with edge shadow) */}
-                  <th className="sticky left-[200px] top-0 z-40 w-[188px] min-w-[188px] max-w-[188px] bg-[#F8FAFC] px-2 py-2 whitespace-nowrap border-b border-[#E2E8F0] border-r border-[#CBD5E1] sticky-edge-shadow">
+                  <th
+                    className={`sticky ${editMode ? 'left-[200px]' : 'left-[166px]'} top-0 z-40 w-[188px] min-w-[188px] max-w-[188px] bg-[#F8FAFC] px-2 py-2 whitespace-nowrap border-b border-[#E2E8F0] border-r border-[#CBD5E1] sticky-edge-shadow`}
+                  >
                     <div className="flex items-center justify-between gap-1">
                       <span>Client · Position</span>
                       <div className="flex items-center gap-0.5">
@@ -721,22 +828,24 @@ export function CandidatesView({
                         isSelected ? 'bg-[#EFF6FF]' : 'bg-white hover:bg-[#F8FAFC]'
                       }`}
                     >
-                      {/* Frozen Checkbox */}
-                      <td
-                        className={`sticky left-0 z-10 w-[34px] min-w-[34px] max-w-[34px] px-2 py-1.5 ${stickyCellBg}`}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleRow(row.id)}
-                          aria-label={`Select ${row.candidateName}`}
-                          className="rounded border-[#CBD5E1] cursor-pointer"
-                        />
-                      </td>
+                      {/* Frozen Checkbox (Edit Mode only) */}
+                      {editMode && (
+                        <td
+                          className={`sticky left-0 z-10 w-[34px] min-w-[34px] max-w-[34px] px-2 py-1.5 ${stickyCellBg}`}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleRow(row.id)}
+                            aria-label={`Select ${row.candidateName}`}
+                            className="rounded border-[#CBD5E1] cursor-pointer"
+                          />
+                        </td>
+                      )}
                       {/* Frozen Candidate */}
                       <td
-                        className={`sticky left-[34px] z-10 w-[166px] min-w-[166px] max-w-[166px] px-2 py-1.5 whitespace-nowrap ${stickyCellBg}`}
+                        className={`sticky ${editMode ? 'left-[34px]' : 'left-0'} z-10 w-[166px] min-w-[166px] max-w-[166px] px-2 py-1.5 whitespace-nowrap ${stickyCellBg}`}
                       >
                         <div className="flex items-center gap-1 min-w-0">
                           <span className="text-xs font-medium text-[#0F172A] truncate">
@@ -757,7 +866,7 @@ export function CandidatesView({
                       </td>
                       {/* Frozen Client · Position */}
                       <td
-                        className={`sticky left-[200px] z-10 w-[188px] min-w-[188px] max-w-[188px] px-2 py-1.5 whitespace-nowrap border-r border-[#CBD5E1] sticky-edge-shadow ${stickyCellBg}`}
+                        className={`sticky ${editMode ? 'left-[200px]' : 'left-[166px]'} z-10 w-[188px] min-w-[188px] max-w-[188px] px-2 py-1.5 whitespace-nowrap border-r border-[#CBD5E1] sticky-edge-shadow ${stickyCellBg}`}
                       >
                         <div className="text-xs font-medium text-[#334155] truncate">
                           {row.clientName}
@@ -819,30 +928,42 @@ export function CandidatesView({
                       </td>
                       <td
                         className="px-2 py-1.5 whitespace-nowrap"
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={editMode ? (e) => e.stopPropagation() : undefined}
                       >
                         {toggleable ? (
-                          <button
-                            onClick={() => handleToggleInternal(row)}
-                            disabled={rowBusyId === row.id}
-                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium rounded border transition-colors cursor-pointer disabled:opacity-50 ${
-                              assigned
-                                ? 'bg-[#ECFDF5] text-[#047857] border-[#6EE7B7] hover:bg-[#D1FAE5]'
-                                : 'bg-white text-[#1D4ED8] border-[#93C5FD] hover:bg-[#EFF6FF]'
-                            }`}
-                          >
-                            {assigned ? (
-                              <>
-                                <UserMinus className="w-3 h-3" />
-                                <span>Unassign</span>
-                              </>
-                            ) : (
-                              <>
-                                <UserPlus className="w-3 h-3" />
-                                <span>Assign Internal</span>
-                              </>
-                            )}
-                          </button>
+                          editMode ? (
+                            <button
+                              onClick={() => handleToggleInternal(row)}
+                              disabled={rowBusyId === row.id}
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium rounded border transition-colors cursor-pointer disabled:opacity-50 ${
+                                assigned
+                                  ? 'bg-[#ECFDF5] text-[#047857] border-[#6EE7B7] hover:bg-[#D1FAE5]'
+                                  : 'bg-white text-[#1D4ED8] border-[#93C5FD] hover:bg-[#EFF6FF]'
+                              }`}
+                            >
+                              {assigned ? (
+                                <>
+                                  <UserMinus className="w-3 h-3" />
+                                  <span>Unassign</span>
+                                </>
+                              ) : (
+                                <>
+                                  <UserPlus className="w-3 h-3" />
+                                  <span>Assign Internal</span>
+                                </>
+                              )}
+                            </button>
+                          ) : (
+                            <span
+                              className={`inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium border ${
+                                assigned
+                                  ? 'bg-[#ECFDF5] text-[#047857] border-[#6EE7B7]'
+                                  : 'bg-[#F4F6F8] text-[#64748B] border-[#E2E6EC]'
+                              }`}
+                            >
+                              {assigned ? 'Assigned' : 'Unassigned'}
+                            </span>
+                          )
                         ) : (
                           <span className="inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1]">
                             {row.sharedWithClient === 'Yes' ? 'Client Shared' : 'Completed'}
@@ -851,19 +972,25 @@ export function CandidatesView({
                       </td>
                       <td
                         className="px-2 py-1.5 whitespace-nowrap"
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={editMode ? (e) => e.stopPropagation() : undefined}
                       >
-                        <select
-                          value={row.clientStageStatus}
-                          onChange={(e) => handleQuickClientStage(row, e.target.value)}
-                          className="h-6 px-1 text-[10px] bg-white border border-[#E2E8F0] rounded text-[#334155] focus:outline-none focus:border-[#1D4ED8] max-w-[140px]"
-                        >
-                          {CLIENT_STAGE_OPTIONS.map((cs) => (
-                            <option key={cs} value={cs}>
-                              {cs}
-                            </option>
-                          ))}
-                        </select>
+                        {editMode ? (
+                          <CustomSelect
+                            value={row.clientStageStatus}
+                            onChange={(e) => handleQuickClientStage(row, e.target.value)}
+                            className="h-6 px-1 text-[10px] bg-white border border-[#E2E8F0] rounded text-[#334155] focus:outline-none focus:border-[#1D4ED8] max-w-[140px]"
+                          >
+                            {CLIENT_STAGE_OPTIONS.map((cs) => (
+                              <option key={cs} value={cs}>
+                                {cs}
+                              </option>
+                            ))}
+                          </CustomSelect>
+                        ) : (
+                          <span className="inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#F4F6F8] text-[#334155] border border-[#E2E6EC] max-w-[140px] truncate">
+                            {row.clientStageStatus || 'NA'}
+                          </span>
+                        )}
                       </td>
                       {showOwnerCol && (
                         <td className="px-2 py-1.5 whitespace-nowrap text-[11px] text-[#475569] truncate max-w-[115px]">
@@ -881,6 +1008,14 @@ export function CandidatesView({
           </div>
         )}
       </div>
+      <ConfirmDialog
+        dialog={confirmDialog}
+        busy={confirmBusy}
+        onCancel={() => {
+          if (!confirmBusy) setConfirmDialog(null);
+        }}
+        onConfirm={runConfirm}
+      />
     </div>
   );
 }

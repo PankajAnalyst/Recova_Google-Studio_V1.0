@@ -1,8 +1,11 @@
+import { CustomSelect } from './CustomSelect';
 import { useEffect, useState } from 'react';
 import { api, type ExitItem } from '../lib/api';
 import { FNF_STATUS_OPTIONS, formatDateShort } from '../shared/ats';
 import { Plus } from 'lucide-react';
 import { BulkImportControls } from './BulkImportControls';
+import { ConfirmDialog, type ConfirmDialogState } from './ConfirmDialog';
+import { EditModeToggle } from './EditModeToggle';
 
 interface ExitsViewProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void;
@@ -15,6 +18,20 @@ export function ExitsView({ onNotify, refreshKey, onMutated, canEdit = true }: E
   const [exits, setExits] = useState<ExitItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [editMode, setEditMode] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  const runConfirm = async () => {
+    if (!confirmDialog) return;
+    setConfirmBusy(true);
+    try {
+      await confirmDialog.onConfirm();
+    } finally {
+      setConfirmBusy(false);
+      setConfirmDialog(null);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -36,24 +53,54 @@ export function ExitsView({ onNotify, refreshKey, onMutated, canEdit = true }: E
     };
   }, [refreshKey]);
 
-  const handleUpdate = async (exitId: number, patch: Record<string, unknown>, label: string) => {
-    try {
-      await api.updateExit(exitId, patch);
-      onNotify(label);
-      onMutated();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Update failed.', 'error');
-    }
+  const confirmUpdate = (
+    exit: ExitItem,
+    title: string,
+    fromValue: string,
+    toValue: string,
+    patch: Record<string, unknown>,
+    label: string,
+    tone: 'info' | 'warning' | 'danger' = 'info',
+  ) => {
+    setConfirmDialog({
+      title,
+      scopeLabel: `${exit.candidateName} · ${exit.employeeCode}`,
+      message: `Update exit record for ${exit.candidateName}?`,
+      fromValue,
+      toValue,
+      tone,
+      confirmLabel: 'Confirm Change',
+      onConfirm: async () => {
+        try {
+          await api.updateExit(exit.id, patch);
+          onNotify(label);
+          onMutated();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Update failed.', 'error');
+        }
+      },
+    });
   };
 
-  const handleCreateReplacement = async (exit: ExitItem) => {
-    try {
-      await api.createReplacementFromExit(exit.id);
-      onNotify(`Replacement opening created for ${exit.clientName} · ${exit.designation}.`);
-      onMutated();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Failed to create replacement.', 'error');
-    }
+  const handleCreateReplacement = (exit: ExitItem) => {
+    setConfirmDialog({
+      title: 'Create Replacement Opening?',
+      scopeLabel: `${exit.clientName} · ${exit.designation}`,
+      message: `Spin up a new replacement job opening linked to ${exit.candidateName}'s exit?`,
+      fromValue: 'No Replacement',
+      toValue: 'Linked Opening Created',
+      tone: 'info',
+      confirmLabel: 'Create Opening',
+      onConfirm: async () => {
+        try {
+          await api.createReplacementFromExit(exit.id);
+          onNotify(`Replacement opening created for ${exit.clientName} · ${exit.designation}.`);
+          onMutated();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Failed to create replacement.', 'error');
+        }
+      },
+    });
   };
 
   return (
@@ -65,12 +112,25 @@ export function ExitsView({ onNotify, refreshKey, onMutated, canEdit = true }: E
             Track notice period, last working day, asset return, full-and-final settlement, and spin up replacement openings in one click.
           </p>
         </div>
-        <BulkImportControls
-          moduleKey="exits"
-          canEdit={canEdit}
-          onImported={onMutated}
-          compact
-        />
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {canEdit && (
+            <EditModeToggle
+              active={editMode}
+              onToggle={() => setEditMode((v) => !v)}
+              title={
+                editMode
+                  ? 'Lock inline exit status and asset toggles'
+                  : 'Enable inline asset return and F&F status editing'
+              }
+            />
+          )}
+          <BulkImportControls
+            moduleKey="exits"
+            canEdit={canEdit}
+            onImported={onMutated}
+            compact
+          />
+        </div>
       </div>
 
       <div className="flex-1 min-h-[240px] lg:min-h-0 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden flex flex-col">
@@ -129,37 +189,68 @@ export function ExitsView({ onNotify, refreshKey, onMutated, canEdit = true }: E
                       </div>
                     </td>
                     <td className="px-3 py-3 text-center">
-                      <input
-                        type="checkbox"
-                        checked={ex.assetsReturned}
-                        onChange={(e) =>
-                          handleUpdate(
-                            ex.id,
-                            { assetsReturned: e.target.checked },
-                            `Assets marked ${e.target.checked ? 'returned' : 'pending'} for ${ex.candidateName}.`,
-                          )
-                        }
-                        className="cursor-pointer"
-                      />
+                      {canEdit && editMode ? (
+                        <input
+                          type="checkbox"
+                          checked={ex.assetsReturned}
+                          onChange={(e) => {
+                            const nextVal = e.target.checked;
+                            confirmUpdate(
+                              ex,
+                              'Confirm Asset Return Update',
+                              ex.assetsReturned ? 'Assets Returned' : 'Assets Pending',
+                              nextVal ? 'Assets Returned' : 'Assets Pending',
+                              { assetsReturned: nextVal },
+                              `Assets marked ${nextVal ? 'returned' : 'pending'} for ${ex.candidateName}.`,
+                              nextVal ? 'info' : 'warning',
+                            );
+                          }}
+                          className="cursor-pointer"
+                        />
+                      ) : (
+                        <span
+                          className={`inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium border ${
+                            ex.assetsReturned
+                              ? 'bg-[#ECFDF5] text-[#15803D] border-[#BBF7D0]'
+                              : 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]'
+                          }`}
+                        >
+                          {ex.assetsReturned ? 'Returned' : 'Pending'}
+                        </span>
+                      )}
                     </td>
                     <td className="px-3 py-3">
-                      <select
-                        value={ex.fnfStatus}
-                        onChange={(e) =>
-                          handleUpdate(
-                            ex.id,
-                            { fnfStatus: e.target.value },
-                            `F&F status updated to ${e.target.value}.`,
-                          )
-                        }
-                        className="h-7 px-2 text-xs bg-white border border-[#E2E8F0] rounded text-[#334155]"
-                      >
-                        {FNF_STATUS_OPTIONS.map((f) => (
-                          <option key={f} value={f}>
-                            {f}
-                          </option>
-                        ))}
-                      </select>
+                      {canEdit && editMode ? (
+                        <CustomSelect
+                          value={ex.fnfStatus}
+                          onChange={(e) => {
+                            const nextVal = e.target.value;
+                            if (!nextVal || nextVal === ex.fnfStatus) return;
+                            confirmUpdate(
+                              ex,
+                              'Confirm F&F Status Change',
+                              ex.fnfStatus,
+                              nextVal,
+                              { fnfStatus: nextVal },
+                              `F&F status updated to ${nextVal}.`,
+                              nextVal.toLowerCase().includes('settled') || nextVal.toLowerCase().includes('closed')
+                                ? 'warning'
+                                : 'info',
+                            );
+                          }}
+                          className="h-7 px-2 text-xs bg-white border border-[#E2E8F0] rounded text-[#334155]"
+                        >
+                          {FNF_STATUS_OPTIONS.map((f) => (
+                            <option key={f} value={f}>
+                              {f}
+                            </option>
+                          ))}
+                        </CustomSelect>
+                      ) : (
+                        <span className="inline-flex px-2 py-0.5 rounded text-[11px] font-medium bg-[#F4F6F8] text-[#334155] border border-[#E2E6EC]">
+                          {ex.fnfStatus}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
                       {ex.replacementOpeningId ? (
@@ -183,6 +274,14 @@ export function ExitsView({ onNotify, refreshKey, onMutated, canEdit = true }: E
           </div>
         )}
       </div>
+      <ConfirmDialog
+        dialog={confirmDialog}
+        busy={confirmBusy}
+        onCancel={() => {
+          if (!confirmBusy) setConfirmDialog(null);
+        }}
+        onConfirm={runConfirm}
+      />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { CustomSelect } from './CustomSelect';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -7,7 +8,6 @@ import {
   CheckSquare,
   ChevronDown,
   ChevronRight,
-  Download,
   ExternalLink,
   History,
   Plus,
@@ -30,6 +30,8 @@ import type { EffectiveModulePermission } from '../shared/rbac';
 import { InterviewRoundModal } from './InterviewRoundModal';
 import { ClientHistoryDrawer } from './ClientHistoryDrawer';
 import { BulkImportControls } from './BulkImportControls';
+import { ConfirmDialog, type ConfirmDialogState } from './ConfirmDialog';
+import { EditModeToggle } from './EditModeToggle';
 
 interface ClientInterviewTrackerViewProps {
   clients: ClientItem[];
@@ -89,9 +91,33 @@ export function ClientInterviewTrackerView({
 
   const [groupBy, setGroupBy] = useState<GroupByMode>('flat');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [editMode, setEditMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkStageValue, setBulkStageValue] = useState('');
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  const toggleEditMode = () => {
+    setEditMode((prev) => {
+      if (prev) {
+        setSelectedIds([]);
+        setBulkStageValue('');
+      }
+      return !prev;
+    });
+  };
+
+  const runConfirm = async () => {
+    if (!confirmDialog) return;
+    setConfirmBusy(true);
+    try {
+      await confirmDialog.onConfirm();
+    } finally {
+      setConfirmBusy(false);
+      setConfirmDialog(null);
+    }
+  };
 
   const [drawerAppId, setDrawerAppId] = useState<number | null>(null);
 
@@ -130,54 +156,108 @@ export function ClientInterviewTrackerView({
     [drawerAppId, items],
   );
 
-  const handleStageUpdate = async (item: ClientInterviewItem, nextStage: string) => {
-    setBusyId(item.applicationId);
-    try {
-      await api.interviewHandoff(item.applicationId, {
-        action: 'client_stage_update',
-        clientStageStatus: nextStage,
-      });
-      onNotify(`Updated ${item.candidateName} to "${nextStage}".`);
-      onMutated();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to update client stage.', 'error');
-    } finally {
-      setBusyId(null);
-    }
+  const handleStageUpdate = (item: ClientInterviewItem, nextStage: string) => {
+    if (!nextStage || nextStage === item.clientStageStatus) return;
+    const lower = nextStage.toLowerCase();
+    const tone =
+      lower.includes('reject') || lower.includes('drop') || lower.includes('back')
+        ? 'danger'
+        : lower.includes('hold') || lower.includes('select') || lower.includes('offer')
+          ? 'warning'
+          : 'info';
+    setConfirmDialog({
+      title: 'Confirm Client Stage Change',
+      scopeLabel: `${item.candidateName} · ${item.clientName}`,
+      message: `Update client interview stage for ${item.candidateName}?`,
+      fromValue: item.clientStageStatus || 'NA',
+      toValue: nextStage,
+      consequence:
+        tone === 'danger'
+          ? 'This moves the candidate out of active client consideration.'
+          : 'Pipeline metrics and SLA timers will update to reflect this stage.',
+      tone,
+      confirmLabel: 'Update Stage',
+      onConfirm: async () => {
+        setBusyId(item.applicationId);
+        try {
+          await api.interviewHandoff(item.applicationId, {
+            action: 'client_stage_update',
+            clientStageStatus: nextStage,
+          });
+          onNotify(`Updated ${item.candidateName} to "${nextStage}".`);
+          onMutated();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Unable to update client stage.', 'error');
+        } finally {
+          setBusyId(null);
+        }
+      },
+    });
   };
 
-  const handleMarkFinalSelect = async (item: ClientInterviewItem) => {
-    setBusyId(item.applicationId);
-    try {
-      await api.interviewHandoff(item.applicationId, { action: 'mark_final_select' });
-      onNotify(`${item.candidateName} marked Final Select — moved to Offers & DOJ.`);
-      onMutated();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to update status.', 'error');
-    } finally {
-      setBusyId(null);
-    }
+  const handleMarkFinalSelect = (item: ClientInterviewItem) => {
+    setConfirmDialog({
+      title: 'Mark Candidate Final Select?',
+      scopeLabel: `${item.candidateName} · ${item.clientName}`,
+      message: `Confirm Final Select for ${item.candidateName} and move them into Offers & DOJ?`,
+      fromValue: item.clientStageStatus || item.bucket,
+      toValue: 'Final Selected',
+      consequence: 'An offer record handoff will be initiated in Offers & DOJ.',
+      tone: 'info',
+      confirmLabel: 'Mark Final Select',
+      onConfirm: async () => {
+        setBusyId(item.applicationId);
+        try {
+          await api.interviewHandoff(item.applicationId, { action: 'mark_final_select' });
+          onNotify(`${item.candidateName} marked Final Select — moved to Offers & DOJ.`);
+          onMutated();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Unable to update status.', 'error');
+        } finally {
+          setBusyId(null);
+        }
+      },
+    });
   };
 
-  const handleBulkStageUpdate = async (nextStage: string) => {
+  const handleBulkStageUpdate = (nextStage: string) => {
     if (!nextStage || selectedIds.length === 0) return;
-    setBulkBusy(true);
-    try {
-      const res = await api.bulkUpdateStage({
-        applicationIds: selectedIds,
-        clientStageStatus: nextStage,
-      });
-      onNotify(
-        `Updated ${res.succeeded} candidate${res.succeeded === 1 ? '' : 's'} to "${nextStage}".`,
-      );
-      setBulkStageValue('');
-      setSelectedIds([]);
-      onMutated();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Bulk status update failed.', 'error');
-    } finally {
-      setBulkBusy(false);
-    }
+    const count = selectedIds.length;
+    const lower = nextStage.toLowerCase();
+    const tone =
+      lower.includes('reject') || lower.includes('drop') || lower.includes('back')
+        ? 'danger'
+        : lower.includes('hold')
+          ? 'warning'
+          : 'info';
+    setConfirmDialog({
+      title: 'Bulk Update Client Status?',
+      scopeLabel: `${count} selected candidate${count === 1 ? '' : 's'}`,
+      message: 'All selected records in the Client Interview Tracker will move to this status.',
+      fromValue: 'Multiple / Current',
+      toValue: nextStage,
+      tone,
+      confirmLabel: `Update ${count} Candidate${count === 1 ? '' : 's'}`,
+      onConfirm: async () => {
+        setBulkBusy(true);
+        try {
+          const res = await api.bulkUpdateStage({
+            applicationIds: selectedIds,
+            clientStageStatus: nextStage,
+          });
+          onNotify(
+            `Updated ${res.succeeded} candidate${res.succeeded === 1 ? '' : 's'} to "${nextStage}".`,
+          );
+          setBulkStageValue('');
+          setSelectedIds([]);
+          onMutated();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Bulk status update failed.', 'error');
+        } finally {
+          setBulkBusy(false);
+        }
+      },
+    });
   };
 
   const handleExport = async () => {
@@ -247,7 +327,8 @@ export function ClientInterviewTrackerView({
     { label: 'Rejected / Dropped', value: summary.rejectedOrDropped, filter: 'Rejected / Dropped', tone: 'text-[#B91C1C]' },
   ];
 
-  const colCount = 9;
+  const showCheckboxes = editMode && permission.canEdit;
+  const colCount = showCheckboxes ? 9 : 8;
 
   return (
     <div className="lg:h-full lg:min-h-0 flex flex-col gap-2.5">
@@ -275,21 +356,16 @@ export function ClientInterviewTrackerView({
             <span>Offers &amp; DOJ</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
+          {permission.canEdit && (
+            <EditModeToggle active={editMode} onToggle={toggleEditMode} />
+          )}
           <BulkImportControls
             moduleKey="client_interviews"
             canEdit={permission.canEdit}
             onImported={onMutated}
+            onExportCsv={permission.canExport ? handleExport : undefined}
             compact
           />
-          {permission.canExport && (
-            <button
-              onClick={handleExport}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Export CSV</span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -326,7 +402,7 @@ export function ClientInterviewTrackerView({
             className="w-full pl-8 pr-3 py-1.5 text-xs border border-[#E2E8F0] rounded-md"
           />
         </div>
-        <select
+        <CustomSelect
           value={clientId}
           onChange={(e) => setClientId(e.target.value)}
           className="px-2.5 py-1.5 text-xs border border-[#E2E8F0] rounded-md"
@@ -337,8 +413,8 @@ export function ClientInterviewTrackerView({
               {c.name}
             </option>
           ))}
-        </select>
-        <select
+        </CustomSelect>
+        <CustomSelect
           value={roundType}
           onChange={(e) => setRoundType(e.target.value)}
           className="px-2.5 py-1.5 text-xs border border-[#E2E8F0] rounded-md"
@@ -349,8 +425,8 @@ export function ClientInterviewTrackerView({
               {rt}
             </option>
           ))}
-        </select>
-        <select
+        </CustomSelect>
+        <CustomSelect
           value={bucket}
           onChange={(e) => setBucket(e.target.value)}
           className="px-2.5 py-1.5 text-xs border border-[#E2E8F0] rounded-md"
@@ -364,7 +440,7 @@ export function ClientInterviewTrackerView({
           <option value="Round Selected">Round Selected</option>
           <option value="Final Selected">Final Selected</option>
           <option value="Rejected / Dropped">Rejected / Dropped</option>
-        </select>
+        </CustomSelect>
         <div className="inline-flex items-center rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 ml-auto">
           {(['flat', 'status', 'position'] as GroupByMode[]).map((mode) => (
             <button
@@ -384,7 +460,7 @@ export function ClientInterviewTrackerView({
       </div>
 
       {/* Bulk Status Toolbar */}
-      {selectedIds.length > 0 && permission.canEdit && (
+      {showCheckboxes && selectedIds.length > 0 && (
         <div className="shrink-0 bg-[#EFF6FF] border border-[#93C5FD] rounded-lg px-4 py-2 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#1D4ED8] tabular-nums">
             <CheckSquare className="w-4 h-4" />
@@ -393,12 +469,15 @@ export function ClientInterviewTrackerView({
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <select
+            <CustomSelect
               value={bulkStageValue}
               disabled={bulkBusy}
               onChange={(e) => {
-                setBulkStageValue(e.target.value);
-                handleBulkStageUpdate(e.target.value);
+                const val = e.target.value;
+                if (val) {
+                  setBulkStageValue('');
+                  handleBulkStageUpdate(val);
+                }
               }}
               className="h-8 px-2.5 text-xs bg-white border border-[#CBD5E1] rounded-md text-[#334155]"
             >
@@ -408,7 +487,7 @@ export function ClientInterviewTrackerView({
                   {cs}
                 </option>
               ))}
-            </select>
+            </CustomSelect>
             <button
               onClick={() => setSelectedIds([])}
               className="px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
@@ -425,15 +504,17 @@ export function ClientInterviewTrackerView({
           <table className="w-full text-left border-collapse">
             <thead className="sticky top-0 z-10 bg-[#F0F4F9]">
               <tr className="border-b border-[#DDE3EA] text-[10px] font-semibold uppercase tracking-wider text-[#475569]">
-                <th className="w-9 py-2.5 px-3">
-                  <input
-                    type="checkbox"
-                    checked={allSelected}
-                    onChange={toggleSelectAll}
-                    aria-label="Select all client tracker rows"
-                    className="rounded border-[#CBD5E1] cursor-pointer"
-                  />
-                </th>
+                {showCheckboxes && (
+                  <th className="w-9 py-2.5 px-3">
+                    <input
+                      type="checkbox"
+                      checked={allSelected}
+                      onChange={toggleSelectAll}
+                      aria-label="Select all client tracker rows"
+                      className="rounded border-[#CBD5E1] cursor-pointer"
+                    />
+                  </th>
+                )}
                 <th className="py-2.5 px-3">Candidate</th>
                 <th className="py-2.5 px-3">Client &amp; Position</th>
                 <th className="py-2.5 px-3">Client Stage &amp; SLA</th>
@@ -520,15 +601,17 @@ export function ClientInterviewTrackerView({
                                 checked ? 'bg-[#EFF6FF]/60' : 'hover:bg-[#F8FAFC]'
                               }`}
                             >
-                              <td className="py-2.5 px-3 align-top">
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => toggleSelect(item.applicationId)}
-                                  aria-label={`Select ${item.candidateName}`}
-                                  className="rounded border-[#CBD5E1] cursor-pointer mt-0.5"
-                                />
-                              </td>
+                              {showCheckboxes && (
+                                <td className="py-2.5 px-3 align-top">
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => toggleSelect(item.applicationId)}
+                                    aria-label={`Select ${item.candidateName}`}
+                                    className="rounded border-[#CBD5E1] cursor-pointer mt-0.5"
+                                  />
+                                </td>
+                              )}
                               <td className="py-2.5 px-3 align-top">
                                 <button
                                   onClick={() => onOpenCandidate(item.applicationId)}
@@ -560,18 +643,28 @@ export function ClientInterviewTrackerView({
 
                               <td className="py-2.5 px-3 align-top">
                                 <div className="flex flex-col items-start gap-1">
-                                  <select
-                                    value={item.clientStageStatus}
-                                    disabled={!permission.canEdit || busyId === item.applicationId}
-                                    onChange={(e) => handleStageUpdate(item, e.target.value)}
-                                    className="h-7 px-1.5 text-[11px] bg-white border border-[#E2E8F0] rounded text-[#0F172A] focus:outline-none focus:border-[#1D4ED8] disabled:opacity-60"
-                                  >
-                                    {CLIENT_STAGE_OPTIONS.map((cs) => (
-                                      <option key={cs} value={cs}>
-                                        {cs}
-                                      </option>
-                                    ))}
-                                  </select>
+                                  {showCheckboxes ? (
+                                    <CustomSelect
+                                      value={item.clientStageStatus}
+                                      disabled={busyId === item.applicationId}
+                                      onChange={(e) => handleStageUpdate(item, e.target.value)}
+                                      className="h-7 px-1.5 text-[11px] bg-white border border-[#E2E8F0] rounded text-[#0F172A] focus:outline-none focus:border-[#1D4ED8] disabled:opacity-60"
+                                    >
+                                      {CLIENT_STAGE_OPTIONS.map((cs) => (
+                                        <option key={cs} value={cs}>
+                                          {cs}
+                                        </option>
+                                      ))}
+                                    </CustomSelect>
+                                  ) : (
+                                    <span
+                                      className={`inline-flex px-2 py-0.5 rounded text-[11px] font-medium whitespace-nowrap ${getInterviewStatusTone(
+                                        item.clientStageStatus || item.bucket,
+                                      )}`}
+                                    >
+                                      {item.clientStageStatus || 'NA'}
+                                    </span>
+                                  )}
                                   {item.sla && item.sla.level !== 'none' && (
                                     <span
                                       className={`inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium border tabular-nums ${
@@ -772,6 +865,14 @@ export function ClientInterviewTrackerView({
           onNotify={onNotify}
         />
       )}
+      <ConfirmDialog
+        dialog={confirmDialog}
+        busy={confirmBusy}
+        onCancel={() => {
+          if (!confirmBusy) setConfirmDialog(null);
+        }}
+        onConfirm={runConfirm}
+      />
     </div>
   );
 }

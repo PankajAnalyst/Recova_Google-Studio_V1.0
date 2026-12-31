@@ -1,3 +1,4 @@
+import { CustomSelect } from './CustomSelect';
 import { useEffect, useState } from 'react';
 import {
   api,
@@ -23,6 +24,7 @@ import {
   type SkillEntry,
 } from '../shared/ats';
 import { Plus, Trash2, X } from 'lucide-react';
+import { ConfirmDialog, type ConfirmDialogState } from './ConfirmDialog';
 
 interface CandidateDrawerProps {
   applicationId: number | null;
@@ -52,6 +54,19 @@ export function CandidateDrawer({
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  const runConfirm = async () => {
+    if (!confirmDialog) return;
+    setConfirmBusy(true);
+    try {
+      await confirmDialog.onConfirm();
+    } finally {
+      setConfirmBusy(false);
+      setConfirmDialog(null);
+    }
+  };
 
   const [detail, setDetail] = useState<DetailApp | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
@@ -183,31 +198,50 @@ export function CandidateDrawer({
     }
   };
 
-  const handleDeleteRound = async (roundId: number) => {
-    try {
-      await api.deleteRound(roundId);
-      onNotify('Round deleted.');
-      onMutated();
-      await load(applicationId);
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to delete round.', 'error');
-    }
+  const handleDeleteRound = (roundId: number, roundType: string) => {
+    setConfirmDialog({
+      title: 'Delete Interview Round?',
+      scopeLabel: detail ? `${detail.candidateName} · ${roundType}` : roundType,
+      message: 'This interview round record and scorecard feedback will be removed permanently.',
+      fromValue: roundType,
+      toValue: 'Deleted',
+      tone: 'danger',
+      confirmLabel: 'Delete Round',
+      onConfirm: async () => {
+        try {
+          await api.deleteRound(roundId);
+          onNotify('Round deleted.');
+          onMutated();
+          await load(applicationId);
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Unable to delete round.', 'error');
+        }
+      },
+    });
   };
 
-  const handleDeleteApp = async () => {
+  const handleDeleteApp = () => {
     if (!detail) return;
-    const confirmed = window.confirm(
-      `Remove application for ${detail.candidateName}? Joined employee records remain protected.`,
-    );
-    if (!confirmed) return;
-    try {
-      await api.deleteApplication(applicationId);
-      onNotify(`Removed ${detail.candidateName}.`);
-      onMutated();
-      onClose();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Delete failed.', 'error');
-    }
+    setConfirmDialog({
+      title: 'Remove Candidate Application?',
+      scopeLabel: `${detail.candidateName} · ${detail.clientName}`,
+      message: `Remove the application for ${detail.candidateName}? Joined employee records remain protected.`,
+      fromValue: detail.currentStage || 'Active Record',
+      toValue: 'Removed',
+      consequence: 'This deletes the candidate submission from active pipeline trackers.',
+      tone: 'danger',
+      confirmLabel: 'Remove Record',
+      onConfirm: async () => {
+        try {
+          await api.deleteApplication(applicationId);
+          onNotify(`Removed ${detail.candidateName}.`);
+          onMutated();
+          onClose();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Delete failed.', 'error');
+        }
+      },
+    });
   };
 
   const computedAge = calculateAgeFromDob(form.dob);
@@ -217,7 +251,7 @@ export function CandidateDrawer({
     <div className="fixed inset-0 z-50 flex justify-end bg-[#0F172A]/25">
       <div className="w-full max-w-2xl bg-white border-l border-[#E2E8F0] h-full flex flex-col">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-start justify-between gap-4">
+        <div className="px-6 py-4 bg-[#F0F6FF] border-b border-[#DCEAFE] flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-[#0F172A] truncate">
               {detail?.candidateName || 'Candidate Record'}
@@ -262,19 +296,30 @@ export function CandidateDrawer({
             <div className="flex items-center gap-2 shrink-0">
               {detail.internalScreening === 'NA' && detail.sharedWithClient !== 'Yes' && (
                 <button
-                  onClick={async () => {
-                    try {
-                      await api.interviewHandoff(applicationId, {
-                        action: 'move_to_internal',
-                        shortlistedBy: 'Team Lead',
-                      });
-                      onNotify(`Moved ${detail.candidateName} to Internal Interview Tracker.`);
-                      onMutated();
-                      await load(applicationId);
-                    } catch (err) {
-                      onNotify(err instanceof Error ? err.message : 'Move failed.', 'error');
-                    }
-                  }}
+                  onClick={() =>
+                    setConfirmDialog({
+                      title: 'Move to Internal Interview Tracker?',
+                      scopeLabel: `${detail.candidateName} · ${detail.clientName}`,
+                      message: `Assign ${detail.candidateName} to the internal screening queue?`,
+                      fromValue: 'Master Database',
+                      toValue: 'Internal Interviews',
+                      tone: 'info',
+                      confirmLabel: 'Move to Internal',
+                      onConfirm: async () => {
+                        try {
+                          await api.interviewHandoff(applicationId, {
+                            action: 'move_to_internal',
+                            shortlistedBy: 'Team Lead',
+                          });
+                          onNotify(`Moved ${detail.candidateName} to Internal Interview Tracker.`);
+                          onMutated();
+                          await load(applicationId);
+                        } catch (err) {
+                          onNotify(err instanceof Error ? err.message : 'Move failed.', 'error');
+                        }
+                      },
+                    })
+                  }
                   className="px-2 py-1 text-[11px] font-medium text-[#1D4ED8] bg-[#EFF6FF] border border-[#93C5FD] rounded hover:bg-[#DBEAFE] whitespace-nowrap cursor-pointer"
                 >
                   → Internal Tracker
@@ -282,18 +327,29 @@ export function CandidateDrawer({
               )}
               {detail.internalScreening === 'Screen Select' && detail.sharedWithClient !== 'Yes' && (
                 <button
-                  onClick={async () => {
-                    try {
-                      await api.interviewHandoff(applicationId, {
-                        action: 'share_with_client',
-                      });
-                      onNotify(`Shared ${detail.candidateName} with client — moved to Client Tracker.`);
-                      onMutated();
-                      await load(applicationId);
-                    } catch (err) {
-                      onNotify(err instanceof Error ? err.message : 'Share failed.', 'error');
-                    }
-                  }}
+                  onClick={() =>
+                    setConfirmDialog({
+                      title: 'Share Candidate with Client?',
+                      scopeLabel: `${detail.candidateName} · ${detail.clientName}`,
+                      message: `Share ${detail.candidateName} with ${detail.clientName} and move to Client Interview Tracker?`,
+                      fromValue: 'Screen Select (Internal)',
+                      toValue: 'Shared with Client',
+                      tone: 'info',
+                      confirmLabel: 'Share w/ Client',
+                      onConfirm: async () => {
+                        try {
+                          await api.interviewHandoff(applicationId, {
+                            action: 'share_with_client',
+                          });
+                          onNotify(`Shared ${detail.candidateName} with client — moved to Client Tracker.`);
+                          onMutated();
+                          await load(applicationId);
+                        } catch (err) {
+                          onNotify(err instanceof Error ? err.message : 'Share failed.', 'error');
+                        }
+                      },
+                    })
+                  }
                   className="px-2 py-1 text-[11px] font-medium text-white bg-[#15803D] rounded hover:bg-[#166534] whitespace-nowrap cursor-pointer"
                 >
                   Share w/ Client →
@@ -347,10 +403,10 @@ export function CandidateDrawer({
           ) : error ? (
             <div className="text-sm text-[#B91C1C]">{error}</div>
           ) : tab === 'profile' ? (
-            <div className="space-y-5">
+            <div className="space-y-4">
               {/* Stage Progression */}
-              <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-[#64748B] mb-3">
+              <div className="rounded-xl bg-[#F0F6FF] border border-[#DCEAFE] p-4">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#1557B0] mb-3">
                   Stage Progression
                 </h3>
                 <div className="grid grid-cols-2 gap-3">
@@ -366,9 +422,9 @@ export function CandidateDrawer({
               </div>
 
               {/* Contact */}
-              <div className="pt-4 border-t border-[#E2E8F0]">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-[#64748B] mb-3">
-                  Identity & Contact
+              <div className="rounded-xl bg-[#EEF9FA] border border-[#CFF0F3] p-4">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#0F5F66] mb-3">
+                  Identity &amp; Contact
                 </h3>
                 <div className="grid grid-cols-2 gap-3">
                   <FieldInput label="Candidate Name" value={form.candidateName || ''} onChange={(v) => setField('candidateName', v)} />
@@ -383,9 +439,9 @@ export function CandidateDrawer({
               </div>
 
               {/* CTC & Notice */}
-              <div className="pt-4 border-t border-[#E2E8F0]">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-[#64748B] mb-3">
-                  Compensation & Availability
+              <div className="rounded-xl bg-[#F2F3FF] border border-[#DFE2FE] p-4">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#3730A3] mb-3">
+                  Compensation &amp; Availability
                 </h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   <FieldInput label="Total Exp (Yrs)" value={form.totalExpYears || ''} onChange={(v) => setField('totalExpYears', v)} mono />
@@ -419,10 +475,10 @@ export function CandidateDrawer({
               </div>
             </div>
           ) : tab === 'skills' ? (
-            <div className="space-y-5">
-              <div>
+            <div className="space-y-4">
+              <div className="rounded-xl bg-[#EEF9FA] border border-[#CFF0F3] p-4">
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#0F5F66]">
                     Structured Skill Matrix
                   </h3>
                   <button
@@ -480,7 +536,7 @@ export function CandidateDrawer({
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-[#E2E8F0] grid grid-cols-2 gap-3">
+              <div className="rounded-xl bg-[#F4F6F8] border border-[#E2E6EC] p-4 grid grid-cols-2 gap-3">
                 <FieldInput label="Maximum Education" value={form.maxEducation || ''} onChange={(v) => setField('maxEducation', v)} />
                 <FieldInput label="Major / Specialization" value={form.major || ''} onChange={(v) => setField('major', v)} />
                 <FieldInput label="Date of Birth" type="date" value={form.dob || ''} onChange={(v) => setField('dob', v)} mono />
@@ -493,7 +549,7 @@ export function CandidateDrawer({
             <div className="space-y-5">
               <form
                 onSubmit={handleAddRound}
-                className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 space-y-3"
+                className="bg-[#F0F6FF] border border-[#DCEAFE] rounded-xl p-4 space-y-3"
               >
                 <div className="text-xs font-semibold text-[#0F172A]">Schedule / Log Interview Round</div>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -532,7 +588,7 @@ export function CandidateDrawer({
                         {r.feedback && <p className="text-xs text-[#334155] pt-1">{r.feedback}</p>}
                       </div>
                       <button
-                        onClick={() => handleDeleteRound(r.id)}
+                        onClick={() => handleDeleteRound(r.id, r.roundType)}
                         className="p-1.5 text-[#94A3B8] hover:text-[#B91C1C] cursor-pointer"
                         title="Delete round"
                       >
@@ -596,6 +652,14 @@ export function CandidateDrawer({
           </div>
         </div>
       </div>
+      <ConfirmDialog
+        dialog={confirmDialog}
+        busy={confirmBusy}
+        onCancel={() => {
+          if (!confirmBusy) setConfirmDialog(null);
+        }}
+        onConfirm={runConfirm}
+      />
     </div>
   );
 }
@@ -642,7 +706,7 @@ function FieldSelect({
   return (
     <div>
       <label className="block text-[11px] font-medium text-[#64748B] mb-1">{label}</label>
-      <select
+      <CustomSelect
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="w-full h-9 px-2 text-xs bg-white border border-[#E2E8F0] rounded-md text-[#334155] focus:outline-none focus:border-[#1D4ED8]"
@@ -652,7 +716,7 @@ function FieldSelect({
             {opt || '—'}
           </option>
         ))}
-      </select>
+      </CustomSelect>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { CustomSelect } from './CustomSelect';
 import {
   Calendar,
   CheckCircle2,
@@ -59,7 +60,7 @@ export function ClientHistoryDrawer({
       <div className="flex-1" onClick={onClose} />
       <aside className="w-full max-w-xl bg-white border-l border-[#E2E8F0] h-full flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-start justify-between gap-3">
+        <div className="px-5 py-4 bg-[#F0F6FF] border-b border-[#DCEAFE] flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-base font-bold text-[#0F172A] truncate">
@@ -75,7 +76,7 @@ export function ClientHistoryDrawer({
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#64748B] mt-0.5 truncate">
+            <p className="text-xs text-[#475569] mt-0.5 truncate">
               {item.clientName} · {item.profileName}
             </p>
             <div className="text-[11px] text-[#64748B] mt-1 flex flex-wrap items-center gap-x-2 tabular-nums">
@@ -88,14 +89,14 @@ export function ClientHistoryDrawer({
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               onClick={() => onOpenCandidate(item.applicationId)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium text-[#334155] border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-md cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md cursor-pointer"
             >
               <User className="w-3 h-3" />
               Profile
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-md cursor-pointer"
+              className="p-1.5 text-[#64748B] hover:text-[#0F172A] hover:bg-white/75 rounded-md cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -103,13 +104,13 @@ export function ClientHistoryDrawer({
         </div>
 
         {/* Inline Status & Quick Actions */}
-        <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-[#E2E8F0] space-y-3">
+        <div className="px-5 py-3.5 bg-[#EEF9FA] border-b border-[#CFF0F3] space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-wider text-[#64748B] mb-1">
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-[#0F5F66] mb-1">
                 Client Round Status
               </label>
-              <select
+              <CustomSelect
                 value={item.clientStageStatus}
                 disabled={!canEdit || busy}
                 onChange={(e) => onStageChange(item, e.target.value)}
@@ -120,7 +121,7 @@ export function ClientHistoryDrawer({
                     {cs}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
             <div className="flex items-center gap-2 sm:justify-end flex-wrap">
               {canEdit && !item.employeeId && (
@@ -184,7 +185,11 @@ export function ClientHistoryDrawer({
                 return (
                   <div
                     key={round.id}
-                    className="rounded-lg border border-[#E2E8F0] bg-white p-3.5 space-y-2.5"
+                    className={`rounded-xl border p-3.5 space-y-2.5 ${
+                      isInternal
+                        ? 'border-[#E2E6EC] bg-[#F4F6F8]/80'
+                        : 'border-[#DCEAFE] bg-[#F0F6FF]/60'
+                    }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="space-y-1">
@@ -239,7 +244,7 @@ export function ClientHistoryDrawer({
                       {canEdit && (
                         <button
                           onClick={() => onEditRound(item, round)}
-                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-[#334155] border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded cursor-pointer shrink-0"
+                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded cursor-pointer shrink-0"
                         >
                           <Pencil className="w-3 h-3" />
                           Edit
@@ -288,7 +293,7 @@ export function ClientHistoryDrawer({
                       </div>
                     )}
                     {round.feedback && (
-                      <div className="text-xs text-[#334155] bg-[#F8FAFC] border border-[#E2E8F0] rounded px-2.5 py-2 whitespace-pre-wrap">
+                      <div className="text-xs text-[#334155] bg-white border border-[#DDE3EA] rounded px-2.5 py-2 whitespace-pre-wrap">
                         {round.feedback}
                       </div>
                     )}

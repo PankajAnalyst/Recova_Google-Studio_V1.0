@@ -1,3 +1,4 @@
+import { CustomSelect } from './CustomSelect';
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -314,7 +315,7 @@ export function PipelineView({
           <div className="pt-1 flex items-center justify-between gap-1 border-t border-[#F1F5F9]">
             <span className="text-[9px] text-[#64748B] truncate">{item.ownerName}</span>
             {isDraggable && (
-              <select
+              <CustomSelect
                 value=""
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => {
@@ -331,7 +332,7 @@ export function PipelineView({
                       {STAGE_SHORT_LABEL[s] || s}
                     </option>
                   ))}
-              </select>
+              </CustomSelect>
             )}
           </div>
         )}
@@ -389,7 +390,7 @@ export function PipelineView({
             )}
           </div>
 
-          <select
+          <CustomSelect
             value={clientId}
             onChange={(e) => {
               setClientId(e.target.value);
@@ -403,9 +404,9 @@ export function PipelineView({
                 {c.name}
               </option>
             ))}
-          </select>
+          </CustomSelect>
 
-          <select
+          <CustomSelect
             value={openingId}
             onChange={(e) => setOpeningId(e.target.value)}
             className="h-8 px-2 text-xs bg-white border border-[#E2E8F0] rounded-md text-[#334155] max-w-[180px]"
@@ -416,7 +417,7 @@ export function PipelineView({
                 {o.clientName} · {o.profileName}
               </option>
             ))}
-          </select>
+          </CustomSelect>
 
           <div className="inline-flex rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-0.5">
             {(['compact', 'comfortable'] as DensityMode[]).map((mode) => (

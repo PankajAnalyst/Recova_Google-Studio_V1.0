@@ -1,3 +1,4 @@
+import { CustomSelect } from './CustomSelect';
 import { useCallback, useEffect, useState } from 'react';
 import {
   api,
@@ -16,6 +17,7 @@ import {
 } from '../shared/rbac';
 import { formatDateShort, type UserProfile } from '../shared/ats';
 import { Plus, RotateCcw, Shield, Trash2, UserX, X } from 'lucide-react';
+import { ConfirmDialog, type ConfirmDialogState } from './ConfirmDialog';
 
 interface AdminPanelViewProps {
   currentUser: UserProfile;
@@ -46,6 +48,19 @@ export function AdminPanelView({
   const [invName, setInvName] = useState('');
   const [invEmail, setInvEmail] = useState('');
   const [invPreset, setInvPreset] = useState<RolePreset>('commercial');
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  const runConfirm = async () => {
+    if (!confirmDialog) return;
+    setConfirmBusy(true);
+    try {
+      await confirmDialog.onConfirm();
+    } finally {
+      setConfirmBusy(false);
+      setConfirmDialog(null);
+    }
+  };
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -126,75 +141,112 @@ export function AdminPanelView({
     setDirty(true);
   };
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (!selectedUser || !draftPerms) return;
-    setSaving(true);
-    try {
-      const base = ROLE_PRESET_META[draftPreset].defaults;
-      const overrides = MODULE_LIST.filter((m) => {
-        const d = draftPerms[m.key];
-        const b = base[m.key];
-        return (
-          d.canView !== b.canView ||
-          d.canEdit !== b.canEdit ||
-          d.canDelete !== b.canDelete ||
-          d.canExport !== b.canExport ||
-          d.dataScope !== b.dataScope
-        );
-      }).map((m) => ({
-        moduleKey: m.key,
-        canView: draftPerms[m.key].canView,
-        canEdit: draftPerms[m.key].canEdit,
-        canDelete: draftPerms[m.key].canDelete,
-        canExport: draftPerms[m.key].canExport,
-        dataScope: draftPerms[m.key].dataScope,
-      }));
-
-      await api.updateUserAccess(selectedUser.id, {
-        rolePreset: draftPreset,
-        overrides,
-        resetOverrides: overrides.length === 0,
-      });
-      onNotify(`Saved access permissions for ${selectedUser.fullName}.`);
-      setDirty(false);
-      await loadAll();
-      onPermissionsChanged();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to save permissions.', 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleResetDefaults = async () => {
-    if (!selectedUser) return;
-    setSaving(true);
-    try {
-      await api.updateUserAccess(selectedUser.id, {
-        rolePreset: draftPreset,
-        resetOverrides: true,
-      });
-      onNotify(`Reset ${selectedUser.fullName} to ${ROLE_PRESET_META[draftPreset].label} defaults.`);
-      setDirty(false);
-      await loadAll();
-      onPermissionsChanged();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to reset permissions.', 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleToggleActive = async (target: AdminUserItem) => {
-    try {
-      await api.updateUserStatus(target.id, !target.isActive);
-      onNotify(
-        `${target.fullName} ${target.isActive ? 'deactivated' : 'reactivated'}.`,
+    const base = ROLE_PRESET_META[draftPreset].defaults;
+    const overrides = MODULE_LIST.filter((m) => {
+      const d = draftPerms[m.key];
+      const b = base[m.key];
+      return (
+        d.canView !== b.canView ||
+        d.canEdit !== b.canEdit ||
+        d.canDelete !== b.canDelete ||
+        d.canExport !== b.canExport ||
+        d.dataScope !== b.dataScope
       );
-      await loadAll();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to update user status.', 'error');
-    }
+    }).map((m) => ({
+      moduleKey: m.key,
+      canView: draftPerms[m.key].canView,
+      canEdit: draftPerms[m.key].canEdit,
+      canDelete: draftPerms[m.key].canDelete,
+      canExport: draftPerms[m.key].canExport,
+      dataScope: draftPerms[m.key].dataScope,
+    }));
+
+    setConfirmDialog({
+      title: 'Save Access Permissions?',
+      scopeLabel: `${selectedUser.fullName} · ${selectedUser.email}`,
+      message: `Apply updated module access and ${overrides.length} custom override${overrides.length === 1 ? '' : 's'}?`,
+      fromValue: ROLE_PRESET_META[selectedUser.role]?.label || selectedUser.role,
+      toValue: ROLE_PRESET_META[draftPreset].label,
+      consequence: 'Server-side permissions and data scope rules take effect immediately.',
+      tone: 'warning',
+      confirmLabel: 'Save Permissions',
+      onConfirm: async () => {
+        setSaving(true);
+        try {
+          await api.updateUserAccess(selectedUser.id, {
+            rolePreset: draftPreset,
+            overrides,
+            resetOverrides: overrides.length === 0,
+          });
+          onNotify(`Saved access permissions for ${selectedUser.fullName}.`);
+          setDirty(false);
+          await loadAll();
+          onPermissionsChanged();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Unable to save permissions.', 'error');
+        } finally {
+          setSaving(false);
+        }
+      },
+    });
+  };
+
+  const handleResetDefaults = () => {
+    if (!selectedUser) return;
+    setConfirmDialog({
+      title: 'Reset to Preset Defaults?',
+      scopeLabel: `${selectedUser.fullName} · ${selectedUser.email}`,
+      message: `Discard all custom module overrides and restore ${ROLE_PRESET_META[draftPreset].label} defaults?`,
+      fromValue: `${overrideCount} custom override${overrideCount === 1 ? '' : 's'}`,
+      toValue: `${ROLE_PRESET_META[draftPreset].label} Defaults`,
+      tone: 'warning',
+      confirmLabel: 'Reset Defaults',
+      onConfirm: async () => {
+        setSaving(true);
+        try {
+          await api.updateUserAccess(selectedUser.id, {
+            rolePreset: draftPreset,
+            resetOverrides: true,
+          });
+          onNotify(`Reset ${selectedUser.fullName} to ${ROLE_PRESET_META[draftPreset].label} defaults.`);
+          setDirty(false);
+          await loadAll();
+          onPermissionsChanged();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Unable to reset permissions.', 'error');
+        } finally {
+          setSaving(false);
+        }
+      },
+    });
+  };
+
+  const handleToggleActive = (target: AdminUserItem) => {
+    const deactivating = target.isActive;
+    setConfirmDialog({
+      title: deactivating ? 'Deactivate User Account?' : 'Reactivate User Account?',
+      scopeLabel: `${target.fullName} · ${target.email}`,
+      message: deactivating
+        ? `Revoke active access for ${target.fullName}? They will not be able to access Recova HR until reactivated.`
+        : `Restore active access for ${target.fullName}?`,
+      fromValue: deactivating ? 'Active' : 'Inactive',
+      toValue: deactivating ? 'Inactive' : 'Active',
+      tone: deactivating ? 'danger' : 'info',
+      confirmLabel: deactivating ? 'Deactivate User' : 'Reactivate User',
+      onConfirm: async () => {
+        try {
+          await api.updateUserStatus(target.id, !target.isActive);
+          onNotify(
+            `${target.fullName} ${target.isActive ? 'deactivated' : 'reactivated'}.`,
+          );
+          await loadAll();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Unable to update user status.', 'error');
+        }
+      },
+    });
   };
 
   const handleCreateInvite = async (e: React.FormEvent) => {
@@ -218,14 +270,25 @@ export function AdminPanelView({
     }
   };
 
-  const handleDeleteInvite = async (id: number) => {
-    try {
-      await api.deleteInvite(id);
-      onNotify('Pending invite removed.');
-      await loadAll();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to delete invite.', 'error');
-    }
+  const handleDeleteInvite = (inv: AdminInviteItem) => {
+    setConfirmDialog({
+      title: 'Remove Pending Invite?',
+      scopeLabel: `${inv.fullName} · ${inv.email}`,
+      message: 'This pre-assigned role invitation will be deleted permanently.',
+      fromValue: ROLE_PRESET_META[inv.rolePreset as RolePreset]?.label || inv.rolePreset,
+      toValue: 'Removed',
+      tone: 'danger',
+      confirmLabel: 'Remove Invite',
+      onConfirm: async () => {
+        try {
+          await api.deleteInvite(inv.id);
+          onNotify('Pending invite removed.');
+          await loadAll();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Unable to delete invite.', 'error');
+        }
+      },
+    });
   };
 
   const overrideCount = draftPerms
@@ -364,7 +427,7 @@ export function AdminPanelView({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <select
+                    <CustomSelect
                       value={draftPreset}
                       onChange={(e) => handlePresetChange(e.target.value as RolePreset)}
                       className="h-8 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md text-[#0F172A] font-medium"
@@ -374,7 +437,7 @@ export function AdminPanelView({
                           Preset: {ROLE_PRESET_META[k].label}
                         </option>
                       ))}
-                    </select>
+                    </CustomSelect>
                     {selectedUser.id !== currentUser.id && (
                       <button
                         onClick={() => handleToggleActive(selectedUser)}
@@ -479,7 +542,7 @@ export function AdminPanelView({
                             </td>
                             <td className="px-5 py-2">
                               {m.supportsDataScope ? (
-                                <select
+                                <CustomSelect
                                   value={perm.dataScope}
                                   disabled={!perm.canView}
                                   onChange={(e) =>
@@ -489,7 +552,7 @@ export function AdminPanelView({
                                 >
                                   <option value="own">Own Records</option>
                                   <option value="all">All Records</option>
-                                </select>
+                                </CustomSelect>
                               ) : (
                                 <span className="text-xs text-[#94A3B8]">Module-wide</span>
                               )}
@@ -556,7 +619,7 @@ export function AdminPanelView({
                       </td>
                       <td className="px-5 py-2 text-right">
                         <button
-                          onClick={() => handleDeleteInvite(inv.id)}
+                          onClick={() => handleDeleteInvite(inv)}
                           className="p-1.5 text-[#94A3B8] hover:text-[#B91C1C] cursor-pointer"
                           title="Remove invite"
                         >
@@ -596,61 +659,63 @@ export function AdminPanelView({
 
       {/* Pre-Assign Invite Modal */}
       {inviteOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/30">
-          <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/40 backdrop-blur-[1px]">
+          <div className="w-full max-w-md bg-white border border-[#DDE3EA] rounded-xl shadow-2xl overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#F0F6FF] border-b border-[#DCEAFE] flex items-center justify-between">
               <h3 className="text-sm font-semibold text-[#0F172A]">Pre-Assign User Access</h3>
-              <button onClick={() => setInviteOpen(false)} className="text-[#64748B] cursor-pointer">
+              <button onClick={() => setInviteOpen(false)} className="text-[#64748B] hover:text-[#0F172A] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleCreateInvite} className="p-5 space-y-3">
-              <p className="text-xs text-[#64748B]">
+              <div className="rounded-lg bg-[#EEF9FA] border border-[#CFF0F3] px-3 py-2 text-xs text-[#0F5F66]">
                 When this person signs in with Google for the first time, they automatically receive this role preset.
-              </p>
-              <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">Full Name *</label>
-                <input
-                  required
-                  value={invName}
-                  onChange={(e) => setInvName(e.target.value)}
-                  placeholder="e.g. Neha Sharma"
-                  className="w-full h-9 px-3 text-xs border border-[#E2E8F0] rounded-md"
-                />
               </div>
-              <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">Google Email *</label>
-                <input
-                  required
-                  type="email"
-                  value={invEmail}
-                  onChange={(e) => setInvEmail(e.target.value)}
-                  placeholder="accounts@company.com"
-                  className="w-full h-9 px-3 text-xs border border-[#E2E8F0] rounded-md"
-                />
+              <div className="rounded-xl bg-[#F4F6F8] border border-[#E2E6EC] p-3.5 space-y-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Full Name *</label>
+                  <input
+                    required
+                    value={invName}
+                    onChange={(e) => setInvName(e.target.value)}
+                    placeholder="e.g. Neha Sharma"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Google Email *</label>
+                  <input
+                    required
+                    type="email"
+                    value={invEmail}
+                    onChange={(e) => setInvEmail(e.target.value)}
+                    placeholder="accounts@company.com"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Role Preset</label>
+                  <CustomSelect
+                    value={invPreset}
+                    onChange={(e) => setInvPreset(e.target.value as RolePreset)}
+                    className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
+                  >
+                    {ROLE_PRESET_KEYS.map((k) => (
+                      <option key={k} value={k}>
+                        {ROLE_PRESET_META[k].label}
+                      </option>
+                    ))}
+                  </CustomSelect>
+                  <p className="text-[11px] text-[#475569] mt-1.5">
+                    {ROLE_PRESET_META[invPreset].description}
+                  </p>
+                </div>
               </div>
-              <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">Role Preset</label>
-                <select
-                  value={invPreset}
-                  onChange={(e) => setInvPreset(e.target.value as RolePreset)}
-                  className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
-                >
-                  {ROLE_PRESET_KEYS.map((k) => (
-                    <option key={k} value={k}>
-                      {ROLE_PRESET_META[k].label}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-[11px] text-[#64748B] mt-1">
-                  {ROLE_PRESET_META[invPreset].description}
-                </p>
-              </div>
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-1 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setInviteOpen(false)}
-                  className="px-3 py-1.5 text-xs text-[#334155] border border-[#E2E8F0] rounded-md cursor-pointer"
+                  className="px-3 py-1.5 text-xs text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -666,6 +731,14 @@ export function AdminPanelView({
           </div>
         </div>
       )}
+      <ConfirmDialog
+        dialog={confirmDialog}
+        busy={confirmBusy}
+        onCancel={() => {
+          if (!confirmBusy) setConfirmDialog(null);
+        }}
+        onConfirm={runConfirm}
+      />
     </div>
   );
 }

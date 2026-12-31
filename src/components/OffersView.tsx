@@ -1,3 +1,4 @@
+import { CustomSelect } from './CustomSelect';
 import { useEffect, useState } from 'react';
 import { api, type OfferQueueItem } from '../lib/api';
 import {
@@ -8,6 +9,7 @@ import {
 } from '../shared/ats';
 import { CheckCircle2, X } from 'lucide-react';
 import { BulkImportControls } from './BulkImportControls';
+import { ConfirmDialog, type ConfirmDialogState } from './ConfirmDialog';
 
 interface OffersViewProps {
   onOpenCandidate: (appId: number) => void;
@@ -31,6 +33,19 @@ export function OffersView({
   const [editing, setEditing] = useState<OfferQueueItem | null>(null);
   const [joining, setJoining] = useState<OfferQueueItem | null>(null);
   const [saving, setSaving] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  const runConfirm = async () => {
+    if (!confirmDialog) return;
+    setConfirmBusy(true);
+    try {
+      await confirmDialog.onConfirm();
+    } finally {
+      setConfirmBusy(false);
+      setConfirmDialog(null);
+    }
+  };
 
   // Offer form state
   const [offeredTotalCtc, setOfferedTotalCtc] = useState('');
@@ -94,8 +109,7 @@ export function OffersView({
     );
   };
 
-  const handleSaveOffer = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeSaveOffer = async () => {
     if (!editing) return;
     setSaving(true);
     try {
@@ -121,23 +135,60 @@ export function OffersView({
     }
   };
 
-  const handleMarkJoined = async (e: React.FormEvent) => {
+  const handleSaveOffer = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing) return;
+    const prevStatus = editing.acceptanceStatus || 'Released';
+    if (acceptanceStatus !== prevStatus) {
+      const lower = acceptanceStatus.toLowerCase();
+      const tone =
+        lower.includes('declin') || lower.includes('revok') || lower.includes('drop')
+          ? 'danger'
+          : 'warning';
+      setConfirmDialog({
+        title: 'Confirm Offer Status Update',
+        scopeLabel: `${editing.candidateName} · ${editing.clientName}`,
+        message: 'Save offer details and apply this acceptance status change?',
+        fromValue: prevStatus,
+        toValue: acceptanceStatus,
+        tone,
+        confirmLabel: 'Save Offer',
+        onConfirm: executeSaveOffer,
+      });
+      return;
+    }
+    void executeSaveOffer();
+  };
+
+  const handleMarkJoined = (e: React.FormEvent) => {
     e.preventDefault();
     if (!joining) return;
-    setSaving(true);
-    try {
-      const res = await api.markJoined(joining.applicationId, {
-        doj: actualDoj,
-        finalCtc: finalCtc ? Number(finalCtc) : null,
-      });
-      onNotify(`${joining.candidateName} marked as Joined (${res.employee.employeeCode}).`);
-      setJoining(null);
-      onMutated();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to mark joined.', 'error');
-    } finally {
-      setSaving(false);
-    }
+    setConfirmDialog({
+      title: 'Finalize Candidate Onboarding?',
+      scopeLabel: `${joining.candidateName} · ${joining.clientName}`,
+      message: `Create an official employee record with DOJ ${actualDoj}${finalCtc ? ` and CTC ${finalCtc} LPA` : ''}?`,
+      fromValue: joining.acceptanceStatus || 'Offer Stage',
+      toValue: 'Joined Employee',
+      consequence: 'This converts the candidate into an active employee in Joined Employees and generates an employee code.',
+      tone: 'warning',
+      confirmLabel: 'Confirm Onboarding',
+      onConfirm: async () => {
+        setSaving(true);
+        try {
+          const res = await api.markJoined(joining.applicationId, {
+            doj: actualDoj,
+            finalCtc: finalCtc ? Number(finalCtc) : null,
+          });
+          onNotify(`${joining.candidateName} marked as Joined (${res.employee.employeeCode}).`);
+          setJoining(null);
+          onMutated();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Unable to mark joined.', 'error');
+        } finally {
+          setSaving(false);
+        }
+      },
+    });
   };
 
   return (
@@ -252,129 +303,136 @@ export function OffersView({
 
       {/* Edit Offer Modal */}
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/30">
-          <div className="w-full max-w-lg bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/40 backdrop-blur-[1px]">
+          <div className="w-full max-w-lg bg-white border border-[#DDE3EA] rounded-xl shadow-2xl overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#F0F6FF] border-b border-[#DCEAFE] flex items-center justify-between">
               <h3 className="text-sm font-semibold text-[#0F172A]">
                 Offer Details · {editing.candidateName}
               </h3>
-              <button onClick={() => setEditing(null)} className="text-[#64748B] cursor-pointer">
+              <button onClick={() => setEditing(null)} className="text-[#64748B] hover:text-[#0F172A] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleSaveOffer} className="p-5 space-y-3">
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">Total CTC</label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={offeredTotalCtc}
-                    onChange={(e) => setOfferedTotalCtc(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
-                  />
+              <div className="rounded-xl bg-[#F2F3FF] border border-[#DFE2FE] p-3.5">
+                <div className="text-[10.5px] font-semibold uppercase tracking-wide text-[#3730A3] mb-2">
+                  Compensation Breakdown (LPA)
                 </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">Fixed CTC</label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={offeredFixedCtc}
-                    onChange={(e) => setOfferedFixedCtc(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">Variable CTC</label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={offeredVariableCtc}
-                    onChange={(e) => setOfferedVariableCtc(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
-                  />
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#475569] mb-1">Total CTC</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      value={offeredTotalCtc}
+                      onChange={(e) => setOfferedTotalCtc(e.target.value)}
+                      className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#475569] mb-1">Fixed CTC</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      value={offeredFixedCtc}
+                      onChange={(e) => setOfferedFixedCtc(e.target.value)}
+                      className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#475569] mb-1">Variable CTC</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      value={offeredVariableCtc}
+                      onChange={(e) => setOfferedVariableCtc(e.target.value)}
+                      className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
+                    />
+                  </div>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-xl bg-[#EEF9FA] border border-[#CFF0F3] p-3.5 grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">Release Date</label>
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Release Date</label>
                   <input
                     type="date"
                     value={offerReleasedDate}
                     onChange={(e) => setOfferReleasedDate(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">Acceptance Status</label>
-                  <select
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Acceptance Status</label>
+                  <CustomSelect
                     value={acceptanceStatus}
                     onChange={(e) => setAcceptanceStatus(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   >
                     {OFFER_ACCEPTANCE_OPTIONS.map((o) => (
                       <option key={o} value={o}>
                         {o}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">Expected DOJ</label>
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Expected DOJ</label>
                   <input
                     type="date"
                     value={expectedDoj}
                     onChange={(e) => setExpectedDoj(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">BGV Status</label>
-                  <select
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">BGV Status</label>
+                  <CustomSelect
                     value={bgvStatus}
                     onChange={(e) => setBgvStatus(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   >
                     {BGV_STATUS_OPTIONS.map((b) => (
                       <option key={b} value={b}>
                         {b}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 </div>
               </div>
-              <div className="flex items-center gap-6 pt-1 text-xs text-[#334155]">
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={docsCollected}
-                    onChange={(e) => setDocsCollected(e.target.checked)}
+              <div className="rounded-xl bg-[#F4F6F8] border border-[#E2E6EC] p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center gap-6 text-xs text-[#334155]">
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={docsCollected}
+                      onChange={(e) => setDocsCollected(e.target.checked)}
+                    />
+                    <span>Documents Collected</span>
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={mailAckReceived}
+                      onChange={(e) => setMailAckReceived(e.target.checked)}
+                    />
+                    <span>Mail Acknowledgement Received</span>
+                  </label>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Remarks</label>
+                  <textarea
+                    rows={2}
+                    value={remarks}
+                    onChange={(e) => setRemarks(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
-                  <span>Documents Collected</span>
-                </label>
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={mailAckReceived}
-                    onChange={(e) => setMailAckReceived(e.target.checked)}
-                  />
-                  <span>Mail Acknowledgement Received</span>
-                </label>
+                </div>
               </div>
-              <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">Remarks</label>
-                <textarea
-                  rows={2}
-                  value={remarks}
-                  onChange={(e) => setRemarks(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#E2E8F0] rounded-md"
-                />
-              </div>
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-1 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setEditing(null)}
-                  className="px-3 py-1.5 text-xs text-[#334155] border border-[#E2E8F0] rounded-md cursor-pointer"
+                  className="px-3 py-1.5 text-xs text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -393,43 +451,45 @@ export function OffersView({
 
       {/* Mark Joined Modal */}
       {joining && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/30">
-          <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/40 backdrop-blur-[1px]">
+          <div className="w-full max-w-md bg-white border border-[#DDE3EA] rounded-xl shadow-2xl overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#ECFDF5] border-b border-[#BBF7D0] flex items-center justify-between">
               <h3 className="text-sm font-semibold text-[#0F172A]">Confirm Onboarding</h3>
-              <button onClick={() => setJoining(null)} className="text-[#64748B] cursor-pointer">
+              <button onClick={() => setJoining(null)} className="text-[#64748B] hover:text-[#0F172A] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleMarkJoined} className="p-5 space-y-3">
-              <p className="text-xs text-[#475569]">
-                This creates an employee record for <strong>{joining.candidateName}</strong> in the Joined Employees module with an auto-generated employee code.
-              </p>
-              <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">Actual Date of Joining *</label>
-                <input
-                  type="date"
-                  required
-                  value={actualDoj}
-                  onChange={(e) => setActualDoj(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
-                />
+              <div className="rounded-lg bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2 text-xs text-[#78350F]">
+                Creates an employee record for <strong>{joining.candidateName}</strong> in Joined Employees with an auto-generated employee code.
               </div>
-              <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">Final CTC (LPA)</label>
-                <input
-                  type="number"
-                  step="0.5"
-                  value={finalCtc}
-                  onChange={(e) => setFinalCtc(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
-                />
+              <div className="rounded-xl bg-[#F4F6F8] border border-[#E2E6EC] p-3.5 space-y-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Actual Date of Joining *</label>
+                  <input
+                    type="date"
+                    required
+                    value={actualDoj}
+                    onChange={(e) => setActualDoj(e.target.value)}
+                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Final CTC (LPA)</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={finalCtc}
+                    onChange={(e) => setFinalCtc(e.target.value)}
+                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
+                  />
+                </div>
               </div>
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-1 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setJoining(null)}
-                  className="px-3 py-1.5 text-xs text-[#334155] border border-[#E2E8F0] rounded-md cursor-pointer"
+                  className="px-3 py-1.5 text-xs text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -438,13 +498,21 @@ export function OffersView({
                   disabled={saving}
                   className="px-4 py-1.5 text-xs font-medium text-white bg-[#15803D] hover:bg-[#166534] rounded-md cursor-pointer"
                 >
-                  Confirm Joined
+                  Review &amp; Join
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
+      <ConfirmDialog
+        dialog={confirmDialog}
+        busy={confirmBusy}
+        onCancel={() => {
+          if (!confirmBusy) setConfirmDialog(null);
+        }}
+        onConfirm={runConfirm}
+      />
     </div>
   );
 }

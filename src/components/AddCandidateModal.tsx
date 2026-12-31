@@ -1,3 +1,4 @@
+import { CustomSelect } from './CustomSelect';
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -625,7 +626,7 @@ export function AddCandidateModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">Client</label>
-                <select
+                <CustomSelect
                   value={clientId}
                   onChange={(e) => {
                     const next = e.target.value;
@@ -640,13 +641,13 @@ export function AddCandidateModal({
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
               <div className="lg:col-span-2">
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Opening / Role *
                 </label>
-                <select
+                <CustomSelect
                   required
                   value={openingId}
                   onChange={(e) => setOpeningId(e.target.value)}
@@ -658,13 +659,13 @@ export function AddCandidateModal({
                       {o.profileName} ({o.status})
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Resume Source
                 </label>
-                <select
+                <CustomSelect
                   value={resumeSource}
                   onChange={(e) => setResumeSource(e.target.value)}
                   className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
@@ -674,7 +675,7 @@ export function AddCandidateModal({
                       {s}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
 
               <div>
@@ -703,7 +704,7 @@ export function AddCandidateModal({
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Step 1 Status
                 </label>
-                <select
+                <CustomSelect
                   value={step1Status}
                   onChange={(e) => setStep1Status(e.target.value)}
                   className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
@@ -713,13 +714,13 @@ export function AddCandidateModal({
                       {s}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Step 2 Detailed
                 </label>
-                <select
+                <CustomSelect
                   value={step2Detailed}
                   onChange={(e) => setStep2Detailed(e.target.value)}
                   className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
@@ -730,14 +731,14 @@ export function AddCandidateModal({
                       {s}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
 
               <div>
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Internal Screening
                 </label>
-                <select
+                <CustomSelect
                   value={internalScreening}
                   onChange={(e) => setInternalScreening(e.target.value)}
                   className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
@@ -747,13 +748,13 @@ export function AddCandidateModal({
                       {s}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Shared With Client
                 </label>
-                <select
+                <CustomSelect
                   value={sharedWithClient}
                   onChange={(e) => setSharedWithClient(e.target.value)}
                   className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
@@ -763,7 +764,7 @@ export function AddCandidateModal({
                       {s}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">
@@ -780,7 +781,7 @@ export function AddCandidateModal({
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Client Stage Status
                 </label>
-                <select
+                <CustomSelect
                   value={clientStageStatus}
                   onChange={(e) => setClientStageStatus(e.target.value)}
                   className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
@@ -790,7 +791,7 @@ export function AddCandidateModal({
                       {s}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
             </div>
           </section>
@@ -849,7 +850,7 @@ export function AddCandidateModal({
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">Gender</label>
-                <select
+                <CustomSelect
                   value={gender}
                   onChange={(e) => setGender(e.target.value)}
                   className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
@@ -860,7 +861,7 @@ export function AddCandidateModal({
                       {g}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">
@@ -1016,7 +1017,7 @@ export function AddCandidateModal({
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Can Join In
                 </label>
-                <select
+                <CustomSelect
                   value={canJoinIn}
                   onChange={(e) => setCanJoinIn(e.target.value)}
                   className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
@@ -1027,7 +1028,7 @@ export function AddCandidateModal({
                       {opt}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">
@@ -1071,7 +1072,7 @@ export function AddCandidateModal({
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Working Status
                 </label>
-                <select
+                <CustomSelect
                   value={workingStatus}
                   onChange={(e) => setWorkingStatus(e.target.value)}
                   className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
@@ -1081,13 +1082,13 @@ export function AddCandidateModal({
                       {s}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Preferred Work Mode
                 </label>
-                <select
+                <CustomSelect
                   value={workingMode}
                   onChange={(e) => setWorkingMode(e.target.value)}
                   className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
@@ -1097,7 +1098,7 @@ export function AddCandidateModal({
                       {s}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">
@@ -1118,7 +1119,7 @@ export function AddCandidateModal({
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Mail Ack Status
                 </label>
-                <select
+                <CustomSelect
                   value={mailAckStatus}
                   onChange={(e) => setMailAckStatus(e.target.value)}
                   className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
@@ -1128,14 +1129,14 @@ export function AddCandidateModal({
                       {m}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
 
               <div className="lg:col-span-2">
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">
                   Reason for Change
                 </label>
-                <select
+                <CustomSelect
                   value={reasonForChange}
                   onChange={(e) => setReasonForChange(e.target.value)}
                   className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
@@ -1146,7 +1147,7 @@ export function AddCandidateModal({
                       {r}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
               <div className="lg:col-span-2">
                 <label className="block text-[11px] font-medium text-[#475569] mb-1">

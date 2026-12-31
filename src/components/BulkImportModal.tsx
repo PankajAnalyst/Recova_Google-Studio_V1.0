@@ -22,6 +22,7 @@ import { csvEscape } from '../shared/ats';
 
 interface BulkImportModalProps {
   moduleKey: BulkModuleKey;
+  preferredFormat?: 'xlsx' | 'csv';
   onClose: () => void;
   onImported: () => void;
 }
@@ -43,6 +44,7 @@ function readFileAsBase64(file: File): Promise<string> {
 
 export const BulkImportModal: React.FC<BulkImportModalProps> = ({
   moduleKey,
+  preferredFormat,
   onClose,
   onImported,
 }) => {
@@ -190,17 +192,17 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-3 sm:p-5 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/40 p-3 sm:p-5 backdrop-blur-[1px]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && step !== 'committing') onClose();
       }}
     >
       <div className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[#DDE3EA] bg-white shadow-xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#DDE3EA] bg-[#F6F8FC] px-5 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[#DCEAFE] bg-[#F0F6FF] px-5 py-4">
           <div>
             <div className="flex items-center gap-2">
-              <FileSpreadsheet className="h-4 w-4 text-[#1A73E8]" />
+              <FileSpreadsheet className="h-4 w-4 text-[#1557B0]" />
               <h2 className="text-[15px] font-semibold text-[#0F172A]">
                 Bulk Upload — {schema.label}
               </h2>
@@ -236,9 +238,9 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
           {step === 'upload' && (
             <div className="space-y-4">
               {/* Step strip */}
-              <div className="flex flex-col gap-3 rounded-lg border border-[#DDE3EA] bg-[#F0F4F9] p-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-3 rounded-xl border border-[#CFF0F3] bg-[#EEF9FA] p-3.5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <div className="text-[12.5px] font-semibold text-[#0F172A]">
+                  <div className="text-[12.5px] font-semibold text-[#0F5F66]">
                     1. Download the mapped template first
                   </div>
                   <div className="text-[11.5px] text-[#475569]">
@@ -319,19 +321,23 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
                       <Upload className="h-5 w-5" />
                     </div>
                     <p className="mt-3 text-[13.5px] font-semibold text-[#0F172A]">
-                      2. Drop your completed .xlsx or .csv file here
+                      {preferredFormat === 'xlsx'
+                        ? '2. Drop your completed Excel (.xlsx) file here'
+                        : preferredFormat === 'csv'
+                          ? '2. Drop your completed CSV (.csv) file here'
+                          : '2. Drop your completed .xlsx or .csv file here'}
                     </p>
                     <p className="mt-1 text-[12px] text-[#64748B]">
-                      or click to browse · Max 5 MB · Up to 500 rows per upload
+                      or click to browse · Accepts .xlsx &amp; .csv · Max 5 MB · Up to 500 rows
                     </p>
                   </>
                 )}
               </div>
 
               {/* Schema preview */}
-              <div className="rounded-lg border border-[#DDE3EA] bg-white p-3.5">
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-[11.5px] font-semibold uppercase tracking-wide text-[#475569]">
+              <div className="rounded-xl border border-[#E2E6EC] bg-[#F4F6F8] p-3.5">
+                <div className="mb-2 flex items-center justify-between border-b border-[#E2E6EC] pb-1.5">
+                  <span className="text-[11.5px] font-semibold uppercase tracking-wide text-[#334155]">
                     Expected Columns ({schema.columns.length})
                   </span>
                   <span className="text-[11px] text-[#64748B]">

@@ -34,6 +34,61 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ============================================================
+   Global Industry-Standard Select Dropdown Styling
+   - Custom crisp chevron inset properly from the right border
+   - Generous right text padding so labels never collide with arrow
+   - Automatic compact sizing for dense inline table selects
+   - Full Light & Dark theme parity
+   ============================================================ */
+select:not([multiple]):not([size]),
+select:not([multiple])[size="1"] {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.875rem 0.875rem;
+  padding-right: 2.125rem;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+select:not([multiple]):not([size]):hover:not(:disabled),
+select:not([multiple])[size="1"]:hover:not(:disabled) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+select:not([multiple]):not([size]):disabled,
+select:not([multiple])[size="1"]:disabled {
+  cursor: not-allowed;
+}
+
+/* Compact inline table / header selects */
+select:not([multiple]):not([size]).h-6,
+select:not([multiple]):not([size]).h-7,
+select:not([multiple]):not([size]).px-1,
+select:not([multiple]):not([size]).px-1\.5,
+select:not([multiple]):not([size]).py-0,
+select:not([multiple]):not([size]).py-0\.5,
+select:not([multiple]):not([size]).text-\[9px\],
+select:not([multiple]):not([size]).text-\[10px\] {
+  background-position: right 0.45rem center;
+  background-size: 0.75rem 0.75rem;
+  padding-right: 1.55rem;
+}
+
+:root.dark select:not([multiple]):not([size]),
+:root.dark select:not([multiple])[size="1"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+:root.dark select:not([multiple]):not([size]):hover:not(:disabled),
+:root.dark select:not([multiple])[size="1"]:hover:not(:disabled) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23E2E8F0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
 /* Crisp custom scrollbars for wide high-density tables */
 ::-webkit-scrollbar {
   width: 7px;
@@ -438,3 +493,31 @@
 :root.dark .border-\[\#DDD6FE\] {
   border-color: rgba(167, 139, 250, 0.42) !important;
 }
+:root.dark .bg-\[\#FEF3C7\] {
+  background-color: rgba(245, 158, 11, 0.24) !important;
+}
+:root.dark .bg-\[\#FEE2E2\] {
+  background-color: rgba(239, 68, 68, 0.22) !important;
+}
+:root.dark .border-\[\#6EE7B7\] {
+  border-color: rgba(52, 211, 153, 0.42) !important;
+}
+:root.dark .bg-\[\#ECFDF5\]\/60 {
+  background-color: rgba(16, 185, 129, 0.12) !important;
+}
+:root.dark .bg-\[\#F0F6FF\]\/60 {
+  background-color: rgba(26, 115, 232, 0.1) !important;
+}
+:root.dark .bg-\[\#F0F4F9\]\/60 {
+  background-color: rgba(22, 32, 50, 0.7) !important;
+}
+:root.dark .bg-\[\#FFFBEB\]\/60 {
+  background-color: rgba(245, 158, 11, 0.12) !important;
+}
+:root.dark .bg-\[\#EEF9FA\]\/60 {
+  background-color: rgba(0, 123, 131, 0.12) !important;
+}
+:root.dark .bg-\[\#F4F6F8\]\/80 {
+  background-color: rgba(51, 65, 85, 0.35) !important;
+}
+

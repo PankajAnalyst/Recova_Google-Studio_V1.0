@@ -1,3 +1,4 @@
+import { CustomSelect } from './CustomSelect';
 import { useMemo, useState } from 'react';
 import {
   api,
@@ -18,6 +19,7 @@ import {
 import { formatDateShort } from '../shared/ats';
 import { Plus, Trash2, X } from 'lucide-react';
 import { BulkImportControls } from './BulkImportControls';
+import { ConfirmDialog, type ConfirmDialogState } from './ConfirmDialog';
 
 interface DeploymentsTabProps {
   deployments: DeploymentItem[];
@@ -46,6 +48,19 @@ export function DeploymentsTab({
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<DeploymentItem | null>(null);
   const [saving, setSaving] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  const runConfirm = async () => {
+    if (!confirmDialog) return;
+    setConfirmBusy(true);
+    try {
+      await confirmDialog.onConfirm();
+    } finally {
+      setConfirmBusy(false);
+      setConfirmDialog(null);
+    }
+  };
 
   // Form fields
   const [employeeId, setEmployeeId] = useState('');
@@ -172,15 +187,26 @@ export function DeploymentsTab({
     }
   };
 
-  const handleDelete = async (item: DeploymentItem) => {
-    if (!window.confirm(`Delete deployment record for ${item.consultantName}?`)) return;
-    try {
-      await api.deleteDeployment(item.id);
-      onNotify('Deployment deleted.');
-      onMutated();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Delete failed.', 'error');
-    }
+  const handleDelete = (item: DeploymentItem) => {
+    setConfirmDialog({
+      title: 'Delete Deployment Record?',
+      scopeLabel: `${item.consultantName} · ${item.clientName}`,
+      message: `Permanently delete this IT deployment (${item.roleTitle})?`,
+      fromValue: `${item.billingStatus} · ₹${formatInr(item.dailyRateInr)}/day`,
+      toValue: 'Deleted',
+      consequence: 'Monthly billing and margin rollups will recalculate immediately.',
+      tone: 'danger',
+      confirmLabel: 'Delete Deployment',
+      onConfirm: async () => {
+        try {
+          await api.deleteDeployment(item.id);
+          onNotify('Deployment deleted.');
+          onMutated();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Delete failed.', 'error');
+        }
+      },
+    });
   };
 
   const daysUntilPoEnd = (dateStr: string | null) => {
@@ -378,27 +404,27 @@ export function DeploymentsTab({
 
       {/* Add/Edit Deployment Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/30">
-          <div className="w-full max-w-2xl bg-white border border-[#E2E8F0] rounded-lg max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/40 backdrop-blur-[1px]">
+          <div className="w-full max-w-2xl bg-white border border-[#DDE3EA] rounded-xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#F0F6FF] border-b border-[#DCEAFE] flex items-center justify-between">
               <h3 className="text-sm font-semibold text-[#0F172A]">
                 {editing ? 'Edit IT Deployment' : 'Add IT Deployment'}
               </h3>
-              <button onClick={() => setModalOpen(false)} className="text-[#64748B] cursor-pointer">
+              <button onClick={() => setModalOpen(false)} className="text-[#64748B] hover:text-[#0F172A] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-5 space-y-4">
+            <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-5 space-y-3.5">
               {/* Smart Auto-Fill Pickers */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#EEF9FA] border border-[#CFF0F3] rounded-xl p-3.5">
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                  <label className="block text-[11px] font-medium text-[#0F5F66] mb-1">
                     Link Joined Employee (Auto-fills CTC)
                   </label>
-                  <select
+                  <CustomSelect
                     value={employeeId}
                     onChange={(e) => handlePickEmployee(e.target.value)}
-                    className="w-full h-8 px-2 text-xs bg-white border border-[#E2E8F0] rounded"
+                    className="w-full h-8 px-2 text-xs bg-white border border-[#DDE3EA] rounded"
                   >
                     <option value="">Manual entry...</option>
                     {joinedEmployees.map((emp) => (
@@ -406,16 +432,16 @@ export function DeploymentsTab({
                         {emp.candidateName} ({emp.clientName} · {emp.employeeCode})
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                  <label className="block text-[11px] font-medium text-[#0F5F66] mb-1">
                     Apply Rate Card (Auto-fills Daily Rate)
                   </label>
-                  <select
+                  <CustomSelect
                     value={rateCardId}
                     onChange={(e) => handlePickRateCard(e.target.value)}
-                    className="w-full h-8 px-2 text-xs bg-white border border-[#E2E8F0] rounded"
+                    className="w-full h-8 px-2 text-xs bg-white border border-[#DDE3EA] rounded"
                   >
                     <option value="">Select rate card...</option>
                     {rateCards.map((rc) => (
@@ -423,61 +449,61 @@ export function DeploymentsTab({
                         {rc.clientName} · {rc.expSlab} · ₹{formatInr(rc.dailyRateInr)}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="rounded-xl bg-[#F0F6FF] border border-[#DCEAFE] p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">
                     Consultant Name *
                   </label>
                   <input
                     required
                     value={consultantName}
                     onChange={(e) => setConsultantName(e.target.value)}
-                    className="w-full h-9 px-3 text-xs border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">Client *</label>
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Client *</label>
                   <input
                     required
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
-                    className="w-full h-9 px-3 text-xs border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">
                     Role / Designation *
                   </label>
                   <input
                     required
                     value={roleTitle}
                     onChange={(e) => setRoleTitle(e.target.value)}
-                    className="w-full h-9 px-3 text-xs border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">Exp Slab</label>
-                  <select
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Exp Slab</label>
+                  <CustomSelect
                     value={expSlab}
                     onChange={(e) => setExpSlab(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs font-mono bg-white border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-2.5 text-xs font-mono bg-white border border-[#DDE3EA] rounded-md"
                   >
                     {EXP_SLABS.map((s) => (
                       <option key={s} value={s}>
                         {s} Years
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 pt-2 border-t border-[#E2E8F0]">
+              <div className="rounded-xl bg-[#F2F3FF] border border-[#DFE2FE] p-3.5 grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">
                     Daily Rate (₹) *
                   </label>
                   <input
@@ -486,11 +512,11 @@ export function DeploymentsTab({
                     min="0"
                     value={dailyRateInr}
                     onChange={(e) => setDailyRateInr(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">
                     Days / Month
                   </label>
                   <input
@@ -499,11 +525,11 @@ export function DeploymentsTab({
                     max="31"
                     value={billableDaysPerMonth}
                     onChange={(e) => setBillableDaysPerMonth(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">
                     Cost CTC (LPA) *
                   </label>
                   <input
@@ -513,27 +539,27 @@ export function DeploymentsTab({
                     min="0"
                     value={costCtcLpa}
                     onChange={(e) => setCostCtcLpa(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
               </div>
 
               {/* Live Billing & Margin Preview */}
-              <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-3 grid grid-cols-4 gap-2 text-center">
+              <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-xl p-3 grid grid-cols-4 gap-2 text-center">
                 <div>
-                  <div className="text-[10px] uppercase text-[#64748B]">Monthly Bill</div>
+                  <div className="text-[10px] uppercase text-[#92400E]">Monthly Bill</div>
                   <div className="text-xs font-mono tabular-nums font-semibold text-[#1D4ED8] mt-0.5">
                     ₹{formatLpa(live.monthlyBillingLpa)}L
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase text-[#64748B]">Annual Bill</div>
+                  <div className="text-[10px] uppercase text-[#92400E]">Annual Bill</div>
                   <div className="text-xs font-mono tabular-nums font-semibold text-[#B45309] mt-0.5">
                     ₹{formatLpa(live.annualBillingLpa)}L
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase text-[#64748B]">Gross Margin</div>
+                  <div className="text-[10px] uppercase text-[#92400E]">Gross Margin</div>
                   <div
                     className={`text-xs font-mono tabular-nums font-semibold mt-0.5 ${
                       live.grossMarginLpa >= 0 ? 'text-[#15803D]' : 'text-[#B91C1C]'
@@ -543,84 +569,86 @@ export function DeploymentsTab({
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase text-[#64748B]">Margin %</div>
+                  <div className="text-[10px] uppercase text-[#92400E]">Margin %</div>
                   <div className="text-xs font-mono tabular-nums font-semibold text-[#0F172A] mt-0.5">
                     {live.marginPct.toFixed(1)}%
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">PO Number</label>
-                  <input
-                    value={poNumber}
-                    onChange={(e) => setPoNumber(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs font-mono border border-[#E2E8F0] rounded-md"
-                  />
+              <div className="rounded-xl bg-[#F4F6F8] border border-[#E2E6EC] p-3.5 space-y-3">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#475569] mb-1">PO Number</label>
+                    <input
+                      value={poNumber}
+                      onChange={(e) => setPoNumber(e.target.value)}
+                      className="w-full h-9 px-2.5 text-xs font-mono bg-white border border-[#DDE3EA] rounded-md"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#475569] mb-1">PO Start</label>
+                    <input
+                      type="date"
+                      value={poStartDate}
+                      onChange={(e) => setPoStartDate(e.target.value)}
+                      className="w-full h-9 px-2 text-xs font-mono bg-white border border-[#DDE3EA] rounded-md"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#475569] mb-1">PO End</label>
+                    <input
+                      type="date"
+                      value={poEndDate}
+                      onChange={(e) => setPoEndDate(e.target.value)}
+                      className="w-full h-9 px-2 text-xs font-mono bg-white border border-[#DDE3EA] rounded-md"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#475569] mb-1">Status</label>
+                    <CustomSelect
+                      value={billingStatus}
+                      onChange={(e) => setBillingStatus(e.target.value)}
+                      className="w-full h-9 px-2 text-xs bg-white border border-[#DDE3EA] rounded-md"
+                    >
+                      {DEPLOYMENT_STATUSES.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </CustomSelect>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">PO Start</label>
-                  <input
-                    type="date"
-                    value={poStartDate}
-                    onChange={(e) => setPoStartDate(e.target.value)}
-                    className="w-full h-9 px-2 text-xs font-mono border border-[#E2E8F0] rounded-md"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">PO End</label>
-                  <input
-                    type="date"
-                    value={poEndDate}
-                    onChange={(e) => setPoEndDate(e.target.value)}
-                    className="w-full h-9 px-2 text-xs font-mono border border-[#E2E8F0] rounded-md"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">Status</label>
-                  <select
-                    value={billingStatus}
-                    onChange={(e) => setBillingStatus(e.target.value)}
-                    className="w-full h-9 px-2 text-xs bg-white border border-[#E2E8F0] rounded-md"
-                  >
-                    {DEPLOYMENT_STATUSES.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#475569] mb-1">
+                      Payment Terms
+                    </label>
+                    <CustomSelect
+                      value={paymentTerms}
+                      onChange={(e) => setPaymentTerms(e.target.value)}
+                      className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
+                    >
+                      {PAYMENT_TERMS_OPTIONS.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </CustomSelect>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-medium text-[#475569] mb-1">Notes</label>
+                    <input
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
-                    Payment Terms
-                  </label>
-                  <select
-                    value={paymentTerms}
-                    onChange={(e) => setPaymentTerms(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
-                  >
-                    {PAYMENT_TERMS_OPTIONS.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">Notes</label>
-                  <input
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    className="w-full h-9 px-3 text-xs border border-[#E2E8F0] rounded-md"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-2 flex items-center justify-between gap-2 border-t border-[#E2E8F0]">
+              <div className="pt-2 flex items-center justify-between gap-2 border-t border-[#DDE3EA]">
                 {editing && canDelete ? (
                   <button
                     type="button"
@@ -640,7 +668,7 @@ export function DeploymentsTab({
                   <button
                     type="button"
                     onClick={() => setModalOpen(false)}
-                    className="px-3 py-1.5 text-xs text-[#334155] border border-[#E2E8F0] rounded-md cursor-pointer"
+                    className="px-3 py-1.5 text-xs text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -657,6 +685,14 @@ export function DeploymentsTab({
           </div>
         </div>
       )}
+      <ConfirmDialog
+        dialog={confirmDialog}
+        busy={confirmBusy}
+        onCancel={() => {
+          if (!confirmBusy) setConfirmDialog(null);
+        }}
+        onConfirm={runConfirm}
+      />
     </div>
   );
 }

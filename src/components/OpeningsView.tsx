@@ -1,3 +1,4 @@
+import { CustomSelect } from './CustomSelect';
 import { useMemo, useState } from 'react';
 import {
   ChevronDown,
@@ -28,6 +29,8 @@ import {
   getColorfulChipTone,
   type FilterChipOption,
 } from './ColumnFilterPopover';
+import { ConfirmDialog, type ConfirmDialogState } from './ConfirmDialog';
+import { EditModeToggle } from './EditModeToggle';
 
 interface OpeningsViewProps {
   user: UserProfile;
@@ -226,6 +229,20 @@ export function OpeningsView({
     emptyOpeningForm(clients[0] ? String(clients[0].id) : ''),
   );
   const [saving, setSaving] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  const runConfirm = async () => {
+    if (!confirmDialog) return;
+    setConfirmBusy(true);
+    try {
+      await confirmDialog.onConfirm();
+    } finally {
+      setConfirmBusy(false);
+      setConfirmDialog(null);
+    }
+  };
 
   const canEditOpenings = Boolean(user.permissions?.openings?.canEdit);
   const canManageRoles = Boolean(
@@ -493,25 +510,62 @@ export function OpeningsView({
     }
   };
 
-  const handleStatusChange = async (id: number, status: string) => {
-    try {
-      await api.updateOpening(id, { status });
-      onNotify(`Opening status updated to ${status}.`);
-      onMutated();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Status update failed.', 'error');
-    }
+  const handleStatusChange = (opening: OpeningItem, status: string) => {
+    if (!status || status === opening.status) return;
+    const tone =
+      status === 'Closed' || status === 'Replaced'
+        ? 'danger'
+        : status === 'On Hold'
+          ? 'warning'
+          : 'info';
+    setConfirmDialog({
+      title: 'Confirm Opening Status Change',
+      scopeLabel: `${opening.clientName} · ${opening.profileName}`,
+      message: 'Are you sure you want to change the status of this requisition?',
+      fromValue: opening.status,
+      toValue: status,
+      consequence:
+        tone === 'danger'
+          ? 'This moves the requisition out of the active hiring pipeline.'
+          : 'Active KPI cards and pipeline views will update immediately.',
+      tone,
+      confirmLabel: 'Update Status',
+      onConfirm: async () => {
+        try {
+          await api.updateOpening(opening.id, { status });
+          onNotify(`Opening status updated to ${status}.`);
+          onMutated();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Status update failed.', 'error');
+        }
+      },
+    });
   };
 
-  const handleToggleRole = async (member: UserProfile) => {
+  const handleToggleRole = (member: UserProfile) => {
     const nextRole = member.role === 'admin' ? 'recruiter' : 'admin';
-    try {
-      await api.updateRole(member.id, nextRole);
-      onNotify(`Updated ${member.fullName} to ${nextRole}.`);
-      onMutated();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to update role.', 'error');
-    }
+    setConfirmDialog({
+      title: 'Confirm Role Change',
+      scopeLabel: `${member.fullName} · ${member.email}`,
+      message: `Change access role for ${member.fullName}?`,
+      fromValue: member.role,
+      toValue: nextRole,
+      consequence:
+        nextRole === 'admin'
+          ? 'Admin users can manage team access, settings, and commercial records.'
+          : 'Recruiter role restricts administrative configuration access.',
+      tone: 'warning',
+      confirmLabel: `Switch to ${nextRole === 'admin' ? 'Admin' : 'Recruiter'}`,
+      onConfirm: async () => {
+        try {
+          await api.updateRole(member.id, nextRole);
+          onNotify(`Updated ${member.fullName} to ${nextRole}.`);
+          onMutated();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Unable to update role.', 'error');
+        }
+      },
+    });
   };
 
   const updateFormField = <K extends keyof OpeningFormState>(key: K, val: OpeningFormState[K]) => {
@@ -587,6 +641,17 @@ export function OpeningsView({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {canEditOpenings && (
+            <EditModeToggle
+              active={editMode}
+              onToggle={() => setEditMode((v) => !v)}
+              title={
+                editMode
+                  ? 'Lock inline status dropdowns'
+                  : 'Enable inline status dropdown editing in the openings table'
+              }
+            />
+          )}
           <BulkImportControls
             moduleKey="openings"
             canEdit={canEditOpenings}
@@ -829,11 +894,11 @@ export function OpeningsView({
                         className="px-3 py-2.5"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        {canEditOpenings ? (
-                          <select
+                        {canEditOpenings && editMode ? (
+                          <CustomSelect
                             aria-label={`Status for ${o.profileName}`}
                             value={o.status}
-                            onChange={(e) => handleStatusChange(o.id, e.target.value)}
+                            onChange={(e) => handleStatusChange(o, e.target.value)}
                             className={`h-7 px-2 text-[11.5px] font-medium border rounded-md cursor-pointer focus:outline-none ${getOpeningStatusTone(o.status)}`}
                           >
                             {statusDropdownOptions(o.status).map((st) => (
@@ -841,7 +906,7 @@ export function OpeningsView({
                                 {st}
                               </option>
                             ))}
-                          </select>
+                          </CustomSelect>
                         ) : (
                           <span
                             className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium border rounded-md whitespace-nowrap ${getOpeningStatusTone(o.status)}`}
@@ -970,7 +1035,7 @@ export function OpeningsView({
         <div className="shrink-0 px-4 py-2 bg-[#F6F8FC] border-t border-[#DDE3EA] flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569]">
           <div className="flex items-center gap-2">
             <span>Rows per page:</span>
-            <select
+            <CustomSelect
               value={pageSize}
               onChange={(e) => {
                 setPageSize(Number(e.target.value));
@@ -983,7 +1048,7 @@ export function OpeningsView({
                   {sz === 0 ? 'All' : sz}
                 </option>
               ))}
-            </select>
+            </CustomSelect>
           </div>
           <div className="flex items-center gap-2">
             <span className="font-mono tabular-nums text-[11.5px]">
@@ -1082,7 +1147,7 @@ export function OpeningsView({
             className="w-full max-w-xl h-full bg-white border-l border-[#DDE3EA] shadow-2xl flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 bg-[#F6F8FC] border-b border-[#DDE3EA] flex items-start justify-between gap-3">
+            <div className="px-5 py-4 bg-[#F0F6FF] border-b border-[#DCEAFE] flex items-start justify-between gap-3">
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   {selectedOpening.serialNo !== null && (
@@ -1134,9 +1199,9 @@ export function OpeningsView({
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+            <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
               {/* Summary Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 rounded-lg bg-[#F6F8FC] border border-[#DDE3EA]">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-[#EEF9FA] border border-[#CFF0F3]">
                 <div>
                   <div className="text-[10.5px] text-[#64748B]">Position Count</div>
                   <div className="font-semibold font-mono tabular-nums text-[#0F172A] mt-0.5">
@@ -1210,7 +1275,7 @@ export function OpeningsView({
               </div>
 
               {/* Skills */}
-              <div className="space-y-3">
+              <div className="space-y-3 p-3.5 rounded-xl bg-[#F2F3FF] border border-[#DFE2FE]">
                 <div>
                   <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#475569] mb-1.5">
                     Must-Have Skills
@@ -1282,7 +1347,7 @@ export function OpeningsView({
               </div>
 
               {/* Links & References */}
-              <div className="space-y-3 pt-2 border-t border-[#DDE3EA]">
+              <div className="space-y-3 p-3.5 rounded-xl bg-[#F4F6F8] border border-[#E2E6EC]">
                 <div>
                   <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#475569] mb-1.5">
                     JD Link / Document
@@ -1321,46 +1386,48 @@ export function OpeningsView({
 
       {/* Client Modal */}
       {showClientModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/30">
-          <div className="w-full max-w-md bg-white border border-[#DDE3EA] rounded-xl overflow-hidden shadow-xl">
-            <div className="px-5 py-3.5 border-b border-[#DDE3EA] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/40 backdrop-blur-[1px]">
+          <div className="w-full max-w-md bg-white border border-[#DDE3EA] rounded-xl overflow-hidden shadow-2xl">
+            <div className="px-5 py-3.5 bg-[#F0F6FF] border-b border-[#DCEAFE] flex items-center justify-between">
               <h3 className="text-sm font-semibold text-[#0F172A]">Add Client</h3>
-              <button onClick={() => setShowClientModal(false)} className="text-[#64748B] cursor-pointer">
+              <button onClick={() => setShowClientModal(false)} className="text-[#64748B] hover:text-[#0F172A] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleCreateClient} className="p-5 space-y-3">
-              <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">Client Name *</label>
-                <input
-                  required
-                  value={clientName}
-                  onChange={(e) => setClientName(e.target.value)}
-                  className="w-full h-9 px-3 text-xs border border-[#DDE3EA] rounded-md"
-                />
+              <div className="rounded-xl bg-[#F4F6F8] border border-[#E2E6EC] p-3.5 space-y-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Client Name *</label>
+                  <input
+                    required
+                    value={clientName}
+                    onChange={(e) => setClientName(e.target.value)}
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Location</label>
+                  <input
+                    value={clientLocation}
+                    onChange={(e) => setClientLocation(e.target.value)}
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Account Notes</label>
+                  <textarea
+                    rows={2}
+                    value={clientNotes}
+                    onChange={(e) => setClientNotes(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-white border border-[#DDE3EA] rounded-md"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">Location</label>
-                <input
-                  value={clientLocation}
-                  onChange={(e) => setClientLocation(e.target.value)}
-                  className="w-full h-9 px-3 text-xs border border-[#DDE3EA] rounded-md"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">Account Notes</label>
-                <textarea
-                  rows={2}
-                  value={clientNotes}
-                  onChange={(e) => setClientNotes(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#DDE3EA] rounded-md"
-                />
-              </div>
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-1 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowClientModal(false)}
-                  className="px-3 py-1.5 text-xs text-[#334155] border border-[#DDE3EA] rounded-md cursor-pointer"
+                  className="px-3 py-1.5 text-xs text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1381,19 +1448,23 @@ export function OpeningsView({
       {showOpeningModal && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#0F172A]/35">
           <div className="w-full max-w-3xl max-h-[90vh] flex flex-col bg-white border border-[#DDE3EA] rounded-xl overflow-hidden shadow-2xl">
-            <div className="px-5 py-3.5 bg-[#F6F8FC] border-b border-[#DDE3EA] flex items-center justify-between">
+            <div className="px-5 py-3.5 bg-[#F0F6FF] border-b border-[#DCEAFE] flex items-center justify-between">
               <h3 className="text-sm font-semibold text-[#0F172A]">
                 {form.id !== null ? 'Edit Opening & JD Details' : 'Add Opening & JD'}
               </h3>
-              <button onClick={() => setShowOpeningModal(false)} className="text-[#64748B] cursor-pointer">
+              <button onClick={() => setShowOpeningModal(false)} className="text-[#64748B] hover:text-[#0F172A] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleSaveOpening} className="flex-1 overflow-y-auto p-5 space-y-4">
+              <div className="rounded-xl bg-[#F0F6FF] border border-[#DCEAFE] p-4">
+              <div className="text-[10.5px] font-semibold uppercase tracking-wide text-[#1557B0] mb-3">
+                1. Role &amp; Requisition Details
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] font-medium text-[#64748B] mb-1">Client *</label>
-                  <select
+                  <CustomSelect
                     required
                     value={form.clientId}
                     onChange={(e) => updateFormField('clientId', e.target.value)}
@@ -1404,11 +1475,11 @@ export function OpeningsView({
                         {c.name}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 </div>
                 <div>
                   <label className="block text-[11px] font-medium text-[#64748B] mb-1">Status</label>
-                  <select
+                  <CustomSelect
                     value={form.status}
                     onChange={(e) => updateFormField('status', e.target.value)}
                     className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
@@ -1418,7 +1489,7 @@ export function OpeningsView({
                         {st}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 </div>
                 <div>
                   <label className="block text-[11px] font-medium text-[#64748B] mb-1">S.No.</label>
@@ -1428,7 +1499,7 @@ export function OpeningsView({
                     value={form.serialNo}
                     onChange={(e) => updateFormField('serialNo', e.target.value)}
                     placeholder="Optional"
-                    className="w-full h-9 px-3 text-xs font-mono border border-[#DDE3EA] rounded-md"
+                    className="w-full h-9 px-3 text-xs font-mono bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -1438,12 +1509,12 @@ export function OpeningsView({
                     value={form.profileName}
                     onChange={(e) => updateFormField('profileName', e.target.value)}
                     placeholder="e.g. Sr. Data Engineer (Azure)"
-                    className="w-full h-9 px-3 text-xs border border-[#DDE3EA] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] font-medium text-[#64748B] mb-1">Profile Category</label>
-                  <select
+                  <CustomSelect
                     value={form.profileCategory}
                     onChange={(e) => updateFormField('profileCategory', e.target.value)}
                     className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
@@ -1454,19 +1525,19 @@ export function OpeningsView({
                         {cat}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 </div>
                 <div>
                   <label className="block text-[11px] font-medium text-[#64748B] mb-1">Hiring Manager</label>
                   <input
                     value={form.hiringManager}
                     onChange={(e) => updateFormField('hiringManager', e.target.value)}
-                    className="w-full h-9 px-3 text-xs border border-[#DDE3EA] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] font-medium text-[#64748B] mb-1">Hiring Reason</label>
-                  <select
+                  <CustomSelect
                     value={form.hiringReason}
                     onChange={(e) => updateFormField('hiringReason', e.target.value)}
                     className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
@@ -1477,11 +1548,11 @@ export function OpeningsView({
                         {hr}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 </div>
                 <div>
                   <label className="block text-[11px] font-medium text-[#64748B] mb-1">Difficulty Level</label>
-                  <select
+                  <CustomSelect
                     value={form.difficultyLevel}
                     onChange={(e) => updateFormField('difficultyLevel', e.target.value)}
                     className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
@@ -1492,7 +1563,7 @@ export function OpeningsView({
                         {dl}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 </div>
                 <div>
                   <label className="block text-[11px] font-medium text-[#64748B] mb-1">Position Count</label>
@@ -1501,7 +1572,7 @@ export function OpeningsView({
                     min="1"
                     value={form.headcount}
                     onChange={(e) => updateFormField('headcount', e.target.value)}
-                    className="w-full h-9 px-3 text-xs font-mono border border-[#DDE3EA] rounded-md"
+                    className="w-full h-9 px-3 text-xs font-mono bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
@@ -1509,7 +1580,7 @@ export function OpeningsView({
                   <input
                     value={form.positionLocation}
                     onChange={(e) => updateFormField('positionLocation', e.target.value)}
-                    className="w-full h-9 px-3 text-xs border border-[#DDE3EA] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
@@ -1517,12 +1588,12 @@ export function OpeningsView({
                   <input
                     value={form.workLocation}
                     onChange={(e) => updateFormField('workLocation', e.target.value)}
-                    className="w-full h-9 px-3 text-xs border border-[#DDE3EA] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] font-medium text-[#64748B] mb-1">Work Mode</label>
-                  <select
+                  <CustomSelect
                     value={form.workMode}
                     onChange={(e) => updateFormField('workMode', e.target.value)}
                     className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
@@ -1532,7 +1603,7 @@ export function OpeningsView({
                         {m}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 </div>
                 <div>
                   <label className="block text-[11px] font-medium text-[#64748B] mb-1">Experience Band</label>
@@ -1540,7 +1611,7 @@ export function OpeningsView({
                     value={form.experienceBand}
                     onChange={(e) => updateFormField('experienceBand', e.target.value)}
                     placeholder="e.g. 5-8 Years"
-                    className="w-full h-9 px-3 text-xs border border-[#DDE3EA] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
@@ -1550,7 +1621,7 @@ export function OpeningsView({
                     step="0.5"
                     value={form.budgetMaxLpa}
                     onChange={(e) => updateFormField('budgetMaxLpa', e.target.value)}
-                    className="w-full h-9 px-3 text-xs font-mono border border-[#DDE3EA] rounded-md"
+                    className="w-full h-9 px-3 text-xs font-mono bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div className="sm:col-span-3">
@@ -1560,7 +1631,7 @@ export function OpeningsView({
                     value={form.budgetText}
                     onChange={(e) => updateFormField('budgetText', e.target.value)}
                     placeholder="e.g. (3-5 Yrs) - 12 LPA / (5-8 Yrs) - 18 LPA"
-                    className="w-full px-3 py-2 text-xs border border-[#DDE3EA] rounded-md"
+                    className="w-full px-3 py-2 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
@@ -1569,7 +1640,7 @@ export function OpeningsView({
                     value={form.requestDate}
                     onChange={(e) => updateFormField('requestDate', e.target.value)}
                     placeholder="e.g. 12 Jan 2025"
-                    className="w-full h-9 px-3 text-xs border border-[#DDE3EA] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
@@ -1577,7 +1648,7 @@ export function OpeningsView({
                   <input
                     value={form.closingDate}
                     onChange={(e) => updateFormField('closingDate', e.target.value)}
-                    className="w-full h-9 px-3 text-xs border border-[#DDE3EA] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
@@ -1585,19 +1656,24 @@ export function OpeningsView({
                   <input
                     value={form.statusChangeDate}
                     onChange={(e) => updateFormField('statusChangeDate', e.target.value)}
-                    className="w-full h-9 px-3 text-xs border border-[#DDE3EA] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
               </div>
+              </div>
 
-              <div className="pt-3 border-t border-[#DDE3EA] grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="rounded-xl bg-[#F2F3FF] border border-[#DFE2FE] p-4">
+              <div className="text-[10.5px] font-semibold uppercase tracking-wide text-[#3730A3] mb-3">
+                2. Skills, Links &amp; Reference Material
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] font-medium text-[#64748B] mb-1">Must-Have Skills</label>
                   <input
                     value={form.mustHaveSkills}
                     onChange={(e) => updateFormField('mustHaveSkills', e.target.value)}
                     placeholder="Comma separated"
-                    className="w-full h-9 px-3 text-xs border border-[#DDE3EA] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -1606,7 +1682,7 @@ export function OpeningsView({
                     value={form.requiredSkills}
                     onChange={(e) => updateFormField('requiredSkills', e.target.value)}
                     placeholder="Comma separated"
-                    className="w-full h-9 px-3 text-xs border border-[#DDE3EA] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
@@ -1614,7 +1690,7 @@ export function OpeningsView({
                   <input
                     value={form.softwareVersions}
                     onChange={(e) => updateFormField('softwareVersions', e.target.value)}
-                    className="w-full h-9 px-3 text-xs border border-[#DDE3EA] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
@@ -1622,7 +1698,7 @@ export function OpeningsView({
                   <input
                     value={form.keywords}
                     onChange={(e) => updateFormField('keywords', e.target.value)}
-                    className="w-full h-9 px-3 text-xs border border-[#DDE3EA] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
@@ -1630,7 +1706,7 @@ export function OpeningsView({
                   <input
                     value={form.jdLink}
                     onChange={(e) => updateFormField('jdLink', e.target.value)}
-                    className="w-full h-9 px-3 text-xs border border-[#DDE3EA] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
@@ -1638,7 +1714,7 @@ export function OpeningsView({
                   <input
                     value={form.clientDiscussionLink}
                     onChange={(e) => updateFormField('clientDiscussionLink', e.target.value)}
-                    className="w-full h-9 px-3 text-xs border border-[#DDE3EA] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
@@ -1647,7 +1723,7 @@ export function OpeningsView({
                     rows={2}
                     value={form.interviewQuestionsLink}
                     onChange={(e) => updateFormField('interviewQuestionsLink', e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-[#DDE3EA] rounded-md"
+                    className="w-full px-3 py-2 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
@@ -1656,7 +1732,7 @@ export function OpeningsView({
                     rows={2}
                     value={form.mailFormatLink}
                     onChange={(e) => updateFormField('mailFormatLink', e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-[#DDE3EA] rounded-md"
+                    className="w-full px-3 py-2 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -1665,9 +1741,10 @@ export function OpeningsView({
                     rows={2}
                     value={form.sampleResumes}
                     onChange={(e) => updateFormField('sampleResumes', e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-[#DDE3EA] rounded-md"
+                    className="w-full px-3 py-2 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
+              </div>
               </div>
 
               <div className="pt-3 border-t border-[#DDE3EA] flex justify-end gap-2">
@@ -1690,6 +1767,14 @@ export function OpeningsView({
           </div>
         </div>
       )}
+      <ConfirmDialog
+        dialog={confirmDialog}
+        busy={confirmBusy}
+        onCancel={() => {
+          if (!confirmBusy) setConfirmDialog(null);
+        }}
+        onConfirm={runConfirm}
+      />
     </div>
   );
 }

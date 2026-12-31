@@ -1,3 +1,4 @@
+import { CustomSelect } from './CustomSelect';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -5,7 +6,6 @@ import {
   Calendar,
   ChevronDown,
   ChevronRight,
-  Download,
   ExternalLink,
   Plus,
   Search,
@@ -26,6 +26,8 @@ import { getInterviewStatusTone } from '../shared/ats';
 import type { EffectiveModulePermission } from '../shared/rbac';
 import { InterviewRoundModal } from './InterviewRoundModal';
 import { BulkImportControls } from './BulkImportControls';
+import { ConfirmDialog, type ConfirmDialogState } from './ConfirmDialog';
+import { EditModeToggle } from './EditModeToggle';
 
 interface InternalInterviewTrackerViewProps {
   clients: ClientItem[];
@@ -80,8 +82,29 @@ export function InternalInterviewTrackerView({
   const [search, setSearch] = useState('');
   const [bucket, setBucket] = useState('All');
   const [clientId, setClientId] = useState('All');
+  const [editMode, setEditMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  const toggleEditMode = () => {
+    setEditMode((prev) => {
+      if (prev) setSelectedIds([]);
+      return !prev;
+    });
+  };
+
+  const runConfirm = async () => {
+    if (!confirmDialog) return;
+    setConfirmBusy(true);
+    try {
+      await confirmDialog.onConfirm();
+    } finally {
+      setConfirmBusy(false);
+      setConfirmDialog(null);
+    }
+  };
 
   const [modalTarget, setModalTarget] = useState<InternalInterviewItem | null>(null);
   const [modalForceNew, setModalForceNew] = useState(false);
@@ -150,51 +173,86 @@ export function InternalInterviewTrackerView({
     }
   };
 
-  const handleShareWithClient = async (item: InternalInterviewItem) => {
-    setBusyId(item.applicationId);
-    try {
-      await api.interviewHandoff(item.applicationId, { action: 'share_with_client' });
-      onNotify(
-        `${item.candidateName} shared with ${item.clientName} — moved to Client Interview Tracker.`,
-      );
-      onMutated();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to share with client.', 'error');
-    } finally {
-      setBusyId(null);
-    }
+  const handleShareWithClient = (item: InternalInterviewItem) => {
+    setConfirmDialog({
+      title: 'Share Candidate with Client?',
+      scopeLabel: `${item.candidateName} · ${item.clientName}`,
+      message: `Move ${item.candidateName} from Internal Interviews into the Client Interview Tracker for ${item.profileName}?`,
+      fromValue: 'Eligible for Client',
+      toValue: 'Shared with Client',
+      consequence: 'The candidate will appear immediately in the Client Interview Tracker.',
+      tone: 'info',
+      confirmLabel: 'Share with Client',
+      onConfirm: async () => {
+        setBusyId(item.applicationId);
+        try {
+          await api.interviewHandoff(item.applicationId, { action: 'share_with_client' });
+          onNotify(
+            `${item.candidateName} shared with ${item.clientName} — moved to Client Interview Tracker.`,
+          );
+          onMutated();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Unable to share with client.', 'error');
+        } finally {
+          setBusyId(null);
+        }
+      },
+    });
   };
 
-  const handleBulkShareWithClient = async () => {
+  const handleBulkShareWithClient = () => {
     if (selectedIds.length === 0) return;
-    setBulkBusy(true);
-    try {
-      const res = await api.bulkShareClient(selectedIds);
-      onNotify(
-        `Shared ${res.succeeded} candidate${res.succeeded === 1 ? '' : 's'} with clients${
-          res.skipped > 0 ? ` (${res.skipped} skipped)` : ''
-        }.`,
-      );
-      setSelectedIds([]);
-      onMutated();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Bulk share failed.', 'error');
-    } finally {
-      setBulkBusy(false);
-    }
+    const count = selectedIds.length;
+    setConfirmDialog({
+      title: 'Share Selected Candidates with Clients?',
+      scopeLabel: `${count} cleared candidate${count === 1 ? '' : 's'}`,
+      message: 'All selected candidates will be marked Shared with Client and moved to the Client Interview Tracker.',
+      fromValue: 'Eligible for Client',
+      toValue: 'Shared with Client',
+      tone: 'info',
+      confirmLabel: `Share ${count} Candidate${count === 1 ? '' : 's'}`,
+      onConfirm: async () => {
+        setBulkBusy(true);
+        try {
+          const res = await api.bulkShareClient(selectedIds);
+          onNotify(
+            `Shared ${res.succeeded} candidate${res.succeeded === 1 ? '' : 's'} with clients${
+              res.skipped > 0 ? ` (${res.skipped} skipped)` : ''
+            }.`,
+          );
+          setSelectedIds([]);
+          onMutated();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Bulk share failed.', 'error');
+        } finally {
+          setBulkBusy(false);
+        }
+      },
+    });
   };
 
-  const handleUnassign = async (item: InternalInterviewItem) => {
-    setBusyId(item.applicationId);
-    try {
-      await api.interviewHandoff(item.applicationId, { action: 'unassign_internal' });
-      onNotify(`${item.candidateName} moved back to Master Database.`);
-      onMutated();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to unassign candidate.', 'error');
-    } finally {
-      setBusyId(null);
-    }
+  const handleUnassign = (item: InternalInterviewItem) => {
+    setConfirmDialog({
+      title: 'Unassign from Internal Tracker?',
+      scopeLabel: `${item.candidateName} · ${item.clientName}`,
+      message: `Move ${item.candidateName} back to the Master Database?`,
+      fromValue: 'Internal Interviews',
+      toValue: 'Master Database',
+      tone: 'warning',
+      confirmLabel: 'Unassign',
+      onConfirm: async () => {
+        setBusyId(item.applicationId);
+        try {
+          await api.interviewHandoff(item.applicationId, { action: 'unassign_internal' });
+          onNotify(`${item.candidateName} moved back to Master Database.`);
+          onMutated();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Unable to unassign candidate.', 'error');
+        } finally {
+          setBusyId(null);
+        }
+      },
+    });
   };
 
   const handleExport = async () => {
@@ -257,7 +315,8 @@ export function InternalInterviewTrackerView({
     { id: 'history', label: 'History', count: summary.historyCount, hint: 'Already shared with client or rejected/no show' },
   ];
 
-  const colCount = tab === 'eligible' ? 9 : 8;
+  const showCheckboxes = tab === 'eligible' && editMode && permission.canEdit;
+  const colCount = showCheckboxes ? 9 : 8;
 
   return (
     <div className="lg:h-full lg:min-h-0 flex flex-col gap-3">
@@ -285,21 +344,24 @@ export function InternalInterviewTrackerView({
             <span>Client Tracker</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
+          {permission.canEdit && (
+            <EditModeToggle
+              active={editMode}
+              onToggle={toggleEditMode}
+              title={
+                editMode
+                  ? 'Exit Edit Mode and clear selections'
+                  : 'Enable bulk selection checkboxes for sharing with clients'
+              }
+            />
+          )}
           <BulkImportControls
             moduleKey="internal_interviews"
             canEdit={permission.canEdit}
             onImported={onMutated}
+            onExportCsv={permission.canExport ? handleExport : undefined}
             compact
           />
-          {permission.canExport && (
-            <button
-              onClick={handleExport}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Export CSV</span>
-            </button>
-          )}
           {permission.canEdit && (
             <button
               onClick={openPullModal}
@@ -364,7 +426,7 @@ export function InternalInterviewTrackerView({
             className="w-full pl-8 pr-3 py-1.5 text-xs border border-[#E2E8F0] rounded-md"
           />
         </div>
-        <select
+        <CustomSelect
           value={clientId}
           onChange={(e) => setClientId(e.target.value)}
           className="px-2.5 py-1.5 text-xs border border-[#E2E8F0] rounded-md"
@@ -375,9 +437,9 @@ export function InternalInterviewTrackerView({
               {c.name}
             </option>
           ))}
-        </select>
+        </CustomSelect>
         {tab === 'active' && (
-          <select
+          <CustomSelect
             value={bucket}
             onChange={(e) => setBucket(e.target.value)}
             className="px-2.5 py-1.5 text-xs border border-[#E2E8F0] rounded-md"
@@ -387,10 +449,10 @@ export function InternalInterviewTrackerView({
             <option value="Scheduled">Scheduled ({summary.scheduled})</option>
             <option value="Feedback Pending">Feedback Pending ({summary.feedbackPending})</option>
             <option value="On Hold">On Hold ({summary.onHold})</option>
-          </select>
+          </CustomSelect>
         )}
         {tab === 'history' && (
-          <select
+          <CustomSelect
             value={bucket}
             onChange={(e) => setBucket(e.target.value)}
             className="px-2.5 py-1.5 text-xs border border-[#E2E8F0] rounded-md"
@@ -398,7 +460,7 @@ export function InternalInterviewTrackerView({
             <option value="All">All History</option>
             <option value="Shared with Client">Shared with Client ({summary.sharedWithClient})</option>
             <option value="Rejected / No Show">Rejected / No Show ({summary.rejectedOrNoShow})</option>
-          </select>
+          </CustomSelect>
         )}
         <div className="inline-flex items-center rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 ml-auto">
           {(['flat', 'status', 'position'] as GroupByMode[]).map((mode) => (
@@ -419,7 +481,7 @@ export function InternalInterviewTrackerView({
       </div>
 
       {/* Bulk Share Bar on Eligible Tab */}
-      {tab === 'eligible' && selectedIds.length > 0 && permission.canEdit && (
+      {showCheckboxes && selectedIds.length > 0 && (
         <div className="bg-[#ECFDF5] border border-[#6EE7B7] rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs font-semibold text-[#047857] tabular-nums">
             {selectedIds.length} cleared candidate{selectedIds.length === 1 ? '' : 's'} selected
@@ -449,7 +511,7 @@ export function InternalInterviewTrackerView({
           <table className="w-full text-left border-collapse">
             <thead className="sticky top-0 z-10 bg-[#F0F4F9]">
               <tr className="border-b border-[#DDE3EA] text-[10px] font-semibold uppercase tracking-wider text-[#475569]">
-                {tab === 'eligible' && (
+                {showCheckboxes && (
                   <th className="w-9 py-2.5 px-3">
                     <input
                       type="checkbox"
@@ -544,7 +606,7 @@ export function InternalInterviewTrackerView({
                                 checked ? 'bg-[#ECFDF5]/60' : 'hover:bg-[#F8FAFC]'
                               }`}
                             >
-                              {tab === 'eligible' && (
+                              {showCheckboxes && (
                                 <td className="py-2.5 px-3 align-top">
                                   <input
                                     type="checkbox"
@@ -735,58 +797,65 @@ export function InternalInterviewTrackerView({
 
       {/* Pull Candidate into Internal Tracker Modal */}
       {pullOpen && (
-        <div className="fixed inset-0 z-50 bg-[#0F172A]/40 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E2E8F0] rounded-lg w-full max-w-2xl max-h-[85vh] flex flex-col">
-            <div className="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-[#0F172A]/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="bg-white border border-[#DDE3EA] rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#F0F6FF] border-b border-[#DCEAFE] flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-[#0F172A]">
                   Move Candidate to Internal Interview Tracker
                 </h2>
-                <p className="text-[11px] text-[#64748B]">
+                <p className="text-[11px] text-[#475569]">
                   Pick a shortlisted candidate from your database and optionally assign an internal interview slot.
                 </p>
               </div>
               <button
                 onClick={() => setPullOpen(false)}
-                className="p-1 text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+                className="p-1 text-[#64748B] hover:text-[#0F172A] rounded-md cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-4 border-b border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input
-                type="text"
-                value={pullShortlistedBy}
-                onChange={(e) => setPullShortlistedBy(e.target.value)}
-                placeholder="Shortlisted by (Lead)"
-                className="px-2.5 py-1.5 text-xs border border-[#E2E8F0] rounded-md"
-              />
-              <input
-                type="text"
-                value={pullInterviewer}
-                onChange={(e) => setPullInterviewer(e.target.value)}
-                placeholder="Interviewer (optional)"
-                className="px-2.5 py-1.5 text-xs border border-[#E2E8F0] rounded-md"
-              />
-              <input
-                type="datetime-local"
-                value={pullScheduledAt}
-                onChange={(e) => setPullScheduledAt(e.target.value)}
-                className="px-2.5 py-1.5 text-xs border border-[#E2E8F0] rounded-md tabular-nums"
-              />
-            </div>
+            <div className="p-4 space-y-3 border-b border-[#DDE3EA]">
+              <div className="rounded-lg bg-[#EEF9FA] border border-[#CFF0F3] p-3">
+                <div className="text-[10.5px] font-semibold uppercase tracking-wide text-[#0F5F66] mb-2">
+                  Optional Screening Assignment
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <input
+                    type="text"
+                    value={pullShortlistedBy}
+                    onChange={(e) => setPullShortlistedBy(e.target.value)}
+                    placeholder="Shortlisted by (Lead)"
+                    className="px-2.5 py-1.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
+                  />
+                  <input
+                    type="text"
+                    value={pullInterviewer}
+                    onChange={(e) => setPullInterviewer(e.target.value)}
+                    placeholder="Interviewer (optional)"
+                    className="px-2.5 py-1.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
+                  />
+                  <input
+                    type="datetime-local"
+                    value={pullScheduledAt}
+                    onChange={(e) => setPullScheduledAt(e.target.value)}
+                    className="px-2.5 py-1.5 text-xs bg-white border border-[#DDE3EA] rounded-md tabular-nums"
+                  />
+                </div>
+              </div>
 
-            <div className="px-4 py-2.5 border-b border-[#F1F5F9]">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={pullSearch}
-                  onChange={(e) => setPullSearch(e.target.value)}
-                  placeholder="Filter candidates by name, phone, client, or role..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs border border-[#E2E8F0] rounded-md"
-                />
+              <div className="rounded-lg bg-[#F4F6F8] border border-[#E2E6EC] p-2.5">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={pullSearch}
+                    onChange={(e) => setPullSearch(e.target.value)}
+                    placeholder="Filter candidates by name, phone, client, or role..."
+                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
+                  />
+                </div>
               </div>
             </div>
 
@@ -825,6 +894,14 @@ export function InternalInterviewTrackerView({
           </div>
         </div>
       )}
+      <ConfirmDialog
+        dialog={confirmDialog}
+        busy={confirmBusy}
+        onCancel={() => {
+          if (!confirmBusy) setConfirmDialog(null);
+        }}
+        onConfirm={runConfirm}
+      />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { CustomSelect } from './CustomSelect';
 import { useEffect, useState } from 'react';
 import { api, type EmployeeItem } from '../lib/api';
 import { EXIT_TYPES, calculateDaysSince, formatDateShort, todayIso } from '../shared/ats';
@@ -231,20 +232,23 @@ export function JoinedEmployeesView({
 
       {/* Initiate Exit Modal */}
       {exitingEmp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/30">
-          <div className="w-full max-w-lg bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/40 backdrop-blur-[1px]">
+          <div className="w-full max-w-lg bg-white border border-[#DDE3EA] rounded-xl shadow-2xl overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#FEF2F2] border-b border-[#FECACA] flex items-center justify-between">
               <h3 className="text-sm font-semibold text-[#0F172A]">
                 Initiate Exit · {exitingEmp.candidateName} ({exitingEmp.employeeCode})
               </h3>
-              <button onClick={() => setExitingEmp(null)} className="text-[#64748B] cursor-pointer">
+              <button onClick={() => setExitingEmp(null)} className="text-[#64748B] hover:text-[#0F172A] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleInitiateExit} className="p-5 space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-lg bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2 text-[11px] text-[#78350F]">
+                This moves <strong>{exitingEmp.candidateName}</strong> to Serving Notice / Exited inside Exit Management.
+              </div>
+              <div className="rounded-xl bg-[#F0F6FF] border border-[#DCEAFE] p-3.5 grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">
                     Resignation Date *
                   </label>
                   <input
@@ -252,67 +256,69 @@ export function JoinedEmployeesView({
                     required
                     value={resignationDate}
                     onChange={(e) => setResignationDate(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">Exit Type</label>
-                  <select
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Exit Type</label>
+                  <CustomSelect
                     value={exitType}
                     onChange={(e) => setExitType(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-2.5 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   >
                     {EXIT_TYPES.map((t) => (
                       <option key={t} value={t}>
                         {t}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 </div>
                 <div className="col-span-2">
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">
                     Official Last Working Day (LWD)
                   </label>
                   <input
                     type="date"
                     value={officialLwd}
                     onChange={(e) => setOfficialLwd(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
               </div>
-              <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">Exit Reason</label>
-                <input
-                  value={exitReason}
-                  onChange={(e) => setExitReason(e.target.value)}
-                  className="w-full h-9 px-3 text-xs border border-[#E2E8F0] rounded-md"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">
-                  Handover Notes
+              <div className="rounded-xl bg-[#F4F6F8] border border-[#E2E6EC] p-3.5 space-y-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Exit Reason</label>
+                  <input
+                    value={exitReason}
+                    onChange={(e) => setExitReason(e.target.value)}
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">
+                    Handover Notes
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={handoverNotes}
+                    onChange={(e) => setHandoverNotes(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-white border border-[#DDE3EA] rounded-md"
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-xs text-[#334155] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={createReplacement}
+                    onChange={(e) => setCreateReplacement(e.target.checked)}
+                  />
+                  <span>Automatically open a linked Replacement Opening for {exitingEmp.clientName}</span>
                 </label>
-                <textarea
-                  rows={2}
-                  value={handoverNotes}
-                  onChange={(e) => setHandoverNotes(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#E2E8F0] rounded-md"
-                />
               </div>
-              <label className="flex items-center gap-2 text-xs text-[#334155] pt-1 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={createReplacement}
-                  onChange={(e) => setCreateReplacement(e.target.checked)}
-                />
-                <span>Automatically open a linked Replacement Opening for {exitingEmp.clientName}</span>
-              </label>
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-1 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setExitingEmp(null)}
-                  className="px-3 py-1.5 text-xs text-[#334155] border border-[#E2E8F0] rounded-md cursor-pointer"
+                  className="px-3 py-1.5 text-xs text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md cursor-pointer"
                 >
                   Cancel
                 </button>

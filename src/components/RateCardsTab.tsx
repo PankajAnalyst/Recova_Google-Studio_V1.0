@@ -1,3 +1,4 @@
+import { CustomSelect } from './CustomSelect';
 import { useMemo, useState } from 'react';
 import { api, type RateCardItem } from '../lib/api';
 import {
@@ -7,8 +8,9 @@ import {
   formatLpa,
   getExpSlabTone,
 } from '../shared/rbac';
-import { Download, Plus, Search, Trash2, X } from 'lucide-react';
+import { Plus, Search, Trash2, X } from 'lucide-react';
 import { BulkImportControls } from './BulkImportControls';
+import { ConfirmDialog, type ConfirmDialogState } from './ConfirmDialog';
 
 interface RateCardsTabProps {
   rateCards: RateCardItem[];
@@ -60,6 +62,19 @@ export function RateCardsTab({
   const [formBudget, setFormBudget] = useState('14.5');
   const [formNotes, setFormNotes] = useState('');
   const [saving, setSaving] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  const runConfirm = async () => {
+    if (!confirmDialog) return;
+    setConfirmBusy(true);
+    try {
+      await confirmDialog.onConfirm();
+    } finally {
+      setConfirmBusy(false);
+      setConfirmDialog(null);
+    }
+  };
 
   const effectiveClientA = clientOptions.includes(cmpClientA) ? cmpClientA : clientOptions[0] || '';
   const effectiveClientB = clientOptions.includes(cmpClientB)
@@ -177,15 +192,26 @@ export function RateCardsTab({
     }
   };
 
-  const handleDelete = async (item: RateCardItem) => {
-    if (!window.confirm(`Delete rate card for ${item.clientName} · ${item.expSlab}?`)) return;
-    try {
-      await api.deleteRateCard(item.id);
-      onNotify('Rate card deleted.');
-      onMutated();
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Delete failed.', 'error');
-    }
+  const handleDelete = (item: RateCardItem) => {
+    setConfirmDialog({
+      title: 'Delete Rate Card?',
+      scopeLabel: `${item.clientName} · ${item.skillSet}`,
+      message: `Permanently remove the ${item.expSlab} Years rate card (₹${formatInr(item.dailyRateInr)}/day)?`,
+      fromValue: `${item.expSlab} · ₹${formatInr(item.dailyRateInr)}`,
+      toValue: 'Deleted',
+      consequence: 'Existing deployments linked to this rate card will retain their saved values.',
+      tone: 'danger',
+      confirmLabel: 'Delete Rate Card',
+      onConfirm: async () => {
+        try {
+          await api.deleteRateCard(item.id);
+          onNotify('Rate card deleted.');
+          onMutated();
+        } catch (err) {
+          onNotify(err instanceof Error ? err.message : 'Delete failed.', 'error');
+        }
+      },
+    });
   };
 
   const handleExport = async () => {
@@ -202,7 +228,7 @@ export function RateCardsTab({
       {/* Left: Master Rate Cards Table */}
       <section className="xl:col-span-8 min-h-[300px] xl:min-h-0 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden flex flex-col">
         <div className="p-3.5 border-b border-[#E2E8F0] flex flex-wrap items-center gap-2.5 shrink-0">
-          <select
+          <CustomSelect
             value={clientFilter}
             onChange={(e) => setClientFilter(e.target.value)}
             className="h-8 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md text-[#334155]"
@@ -213,9 +239,9 @@ export function RateCardsTab({
                 {c}
               </option>
             ))}
-          </select>
+          </CustomSelect>
 
-          <select
+          <CustomSelect
             value={skillFilter}
             onChange={(e) => setSkillFilter(e.target.value)}
             className="h-8 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md text-[#334155] max-w-[200px]"
@@ -226,7 +252,7 @@ export function RateCardsTab({
                 {s}
               </option>
             ))}
-          </select>
+          </CustomSelect>
 
           <div className="relative flex-1 min-w-[160px]">
             <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -243,18 +269,9 @@ export function RateCardsTab({
               moduleKey="rate_cards"
               canEdit={canEdit}
               onImported={onMutated}
+              onExportCsv={canExport ? handleExport : undefined}
               compact
             />
-            {canExport && (
-              <button
-                onClick={handleExport}
-                title="Export Rate Cards CSV"
-                className="h-8 px-2.5 inline-flex items-center gap-1 text-xs font-medium text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Export</span>
-              </button>
-            )}
             {canEdit && (
               <button
                 onClick={openAdd}
@@ -540,58 +557,58 @@ export function RateCardsTab({
 
       {/* Add/Edit Rate Card Modal with Auto-Margin Calculator */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/30">
-          <div className="w-full max-w-lg bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/40 backdrop-blur-[1px]">
+          <div className="w-full max-w-lg bg-white border border-[#DDE3EA] rounded-xl shadow-2xl overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#F0F6FF] border-b border-[#DCEAFE] flex items-center justify-between">
               <h3 className="text-sm font-semibold text-[#0F172A]">
                 {editing ? 'Edit Rate Card & Margin' : 'Add Rate Card'}
               </h3>
-              <button onClick={() => setModalOpen(false)} className="text-[#64748B] cursor-pointer">
+              <button onClick={() => setModalOpen(false)} className="text-[#64748B] hover:text-[#0F172A] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleSave} className="p-5 space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleSave} className="p-5 space-y-3.5">
+              <div className="rounded-xl bg-[#F0F6FF] border border-[#DCEAFE] p-3.5 grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">Client *</label>
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Client *</label>
                   <input
                     required
                     value={formClient}
                     onChange={(e) => setFormClient(e.target.value)}
                     placeholder="e.g. CNH, BCG"
-                    className="w-full h-9 px-3 text-xs border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">Exp Slab *</label>
-                  <select
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Exp Slab *</label>
+                  <CustomSelect
                     value={formSlab}
                     onChange={(e) => setFormSlab(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs font-mono bg-white border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-2.5 text-xs font-mono bg-white border border-[#DDE3EA] rounded-md"
                   >
                     {EXP_SLABS.map((s) => (
                       <option key={s} value={s}>
                         {s} Years
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 </div>
                 <div className="col-span-2">
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">Skill Set *</label>
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">Skill Set *</label>
                   <input
                     required
                     value={formSkill}
                     onChange={(e) => setFormSkill(e.target.value)}
                     placeholder="e.g. .Net Core, Angular, SQL Server"
-                    className="w-full h-9 px-3 text-xs border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
               </div>
 
               {/* Calculator Inputs */}
-              <div className="grid grid-cols-3 gap-3 pt-2 border-t border-[#E2E8F0]">
+              <div className="rounded-xl bg-[#F2F3FF] border border-[#DFE2FE] p-3.5 grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">
                     Daily Rate (₹) *
                   </label>
                   <input
@@ -600,11 +617,11 @@ export function RateCardsTab({
                     min="0"
                     value={formRate}
                     onChange={(e) => setFormRate(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">
                     Billable Days/Yr
                   </label>
                   <input
@@ -613,11 +630,11 @@ export function RateCardsTab({
                     max="366"
                     value={formDays}
                     onChange={(e) => setFormDays(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#64748B] mb-1">
+                  <label className="block text-[11px] font-medium text-[#475569] mb-1">
                     Budget (LPA) *
                   </label>
                   <input
@@ -627,27 +644,27 @@ export function RateCardsTab({
                     min="0"
                     value={formBudget}
                     onChange={(e) => setFormBudget(e.target.value)}
-                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums border border-[#E2E8F0] rounded-md"
+                    className="w-full h-9 px-2.5 text-xs font-mono tabular-nums bg-white border border-[#DDE3EA] rounded-md"
                   />
                 </div>
               </div>
 
               {/* Live Auto-Calculated Margin Preview */}
-              <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-3.5 grid grid-cols-4 gap-3 text-center">
+              <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-xl p-3.5 grid grid-cols-4 gap-3 text-center">
                 <div>
-                  <div className="text-[10px] uppercase tracking-wide text-[#64748B]">Monthly Bill</div>
+                  <div className="text-[10px] uppercase tracking-wide text-[#92400E]">Monthly Bill</div>
                   <div className="text-xs font-mono tabular-nums font-semibold text-[#0F172A] mt-0.5">
                     ₹{formatInr(liveCalc.monthlyBillingInr)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase tracking-wide text-[#64748B]">Bill (Yr)</div>
+                  <div className="text-[10px] uppercase tracking-wide text-[#92400E]">Bill (Yr)</div>
                   <div className="text-xs font-mono tabular-nums font-semibold text-[#B45309] mt-0.5">
                     {formatLpa(liveCalc.billAnnualLpa)} L
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase tracking-wide text-[#64748B]">Margin (Yr)</div>
+                  <div className="text-[10px] uppercase tracking-wide text-[#92400E]">Margin (Yr)</div>
                   <div
                     className={`text-xs font-mono tabular-nums font-semibold mt-0.5 ${
                       liveCalc.marginLpa >= 0 ? 'text-[#15803D]' : 'text-[#B91C1C]'
@@ -657,24 +674,24 @@ export function RateCardsTab({
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase tracking-wide text-[#64748B]">Margin %</div>
+                  <div className="text-[10px] uppercase tracking-wide text-[#92400E]">Margin %</div>
                   <div className="text-xs font-mono tabular-nums font-semibold text-[#0F172A] mt-0.5">
                     {liveCalc.marginPct.toFixed(1)}%
                   </div>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-medium text-[#64748B] mb-1">Notes</label>
+              <div className="rounded-xl bg-[#F4F6F8] border border-[#E2E6EC] p-3">
+                <label className="block text-[11px] font-medium text-[#475569] mb-1">Notes</label>
                 <input
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
                   placeholder="Optional commercial notes"
-                  className="w-full h-9 px-3 text-xs border border-[#E2E8F0] rounded-md"
+                  className="w-full h-9 px-3 text-xs bg-white border border-[#DDE3EA] rounded-md"
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-between gap-2">
+              <div className="pt-1 flex items-center justify-between gap-2">
                 {editing && canDelete ? (
                   <button
                     type="button"
@@ -694,7 +711,7 @@ export function RateCardsTab({
                   <button
                     type="button"
                     onClick={() => setModalOpen(false)}
-                    className="px-3 py-1.5 text-xs text-[#334155] border border-[#E2E8F0] rounded-md cursor-pointer"
+                    className="px-3 py-1.5 text-xs text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -711,6 +728,14 @@ export function RateCardsTab({
           </div>
         </div>
       )}
+      <ConfirmDialog
+        dialog={confirmDialog}
+        busy={confirmBusy}
+        onCancel={() => {
+          if (!confirmBusy) setConfirmDialog(null);
+        }}
+        onConfirm={runConfirm}
+      />
     </div>
   );
 }
@@ -740,7 +765,7 @@ function ComparisonCard({
     <section className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
       <div className="p-3 border-b border-[#E2E8F0] flex items-center gap-2">
         <span className="w-2 h-2 rounded-sm shrink-0" style={{ backgroundColor: accent }} />
-        <select
+        <CustomSelect
           aria-label={`${title} client`}
           value={client}
           onChange={(e) => onClientChange(e.target.value)}
@@ -751,8 +776,8 @@ function ComparisonCard({
               {c}
             </option>
           ))}
-        </select>
-        <select
+        </CustomSelect>
+        <CustomSelect
           aria-label={`${title} skill`}
           value={skill}
           onChange={(e) => onSkillChange(e.target.value)}
@@ -763,7 +788,7 @@ function ComparisonCard({
               {s}
             </option>
           ))}
-        </select>
+        </CustomSelect>
       </div>
       <table className="w-full text-left border-collapse">
         <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">

@@ -1,3 +1,4 @@
+import { CustomSelect } from './components/CustomSelect';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import {
@@ -609,7 +610,7 @@ export default function App() {
                 title="Local-only role switcher (disabled in production builds)"
               >
                 <span className="font-mono uppercase tracking-wide hidden sm:inline">DEV</span>
-                <select
+                <CustomSelect
                   aria-label="Switch local dev role"
                   value={devPersona}
                   onChange={(e) => signInAsDevPersona(e.target.value as DevPersonaKey)}
@@ -620,7 +621,7 @@ export default function App() {
                       {p.shortLabel}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </label>
             )}
             <button

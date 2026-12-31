@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { ModuleHeader } from './ModuleHeader';
 import { api } from '../lib/api';
 import { parseMasterSourcingCsv, type ParsedMasterRow } from '../lib/csv';
 import {
@@ -204,41 +205,36 @@ export function CsvImportView({ onMutated, onNotify, permissions }: CsvImportVie
 
   return (
     <div className="lg:h-full lg:min-h-0 flex flex-col gap-3.5">
-      <div className="flex flex-wrap items-end justify-between gap-3 shrink-0">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">
-            Bulk Import Hub
-          </h1>
-          <p className="text-sm text-[#475569] mt-0.5">
-            Download database-mapped Excel (.xlsx with live dropdowns &amp; Field Guide) or CSV templates, fill rows offline, preview &amp; validate, then import safely in bulk.
-          </p>
-        </div>
-
-        <div className="inline-flex rounded-lg border border-[#DDE3EA] bg-[#F0F4F9] p-0.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setHubTab('templates')}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-              hubTab === 'templates'
-                ? 'bg-white text-[#1967D2] shadow-xs ring-1 ring-[#DDE3EA]'
-                : 'text-[#475569] hover:text-[#0F172A]'
-            }`}
-          >
-            Module Templates ({permittedModules.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setHubTab('legacy')}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-              hubTab === 'legacy'
-                ? 'bg-white text-[#1967D2] shadow-xs ring-1 ring-[#DDE3EA]'
-                : 'text-[#475569] hover:text-[#0F172A]'
-            }`}
-          >
-            Legacy 81-Col CSV
-          </button>
-        </div>
-      </div>
+      <ModuleHeader
+        title="Bulk Import Hub"
+        subtitle="Download mapped Excel (.xlsx) or CSV templates, validate offline rows, and import safely in bulk."
+        actions={
+          <div className="inline-flex rounded-md border border-[#DDE3EA] bg-[#F0F4F9] p-0.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setHubTab('templates')}
+              className={`rounded px-2.5 py-1 text-[11.5px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                hubTab === 'templates'
+                  ? 'bg-white text-[#1967D2] shadow-xs ring-1 ring-[#DDE3EA]'
+                  : 'text-[#475569] hover:text-[#0F172A]'
+              }`}
+            >
+              Module Templates ({permittedModules.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setHubTab('legacy')}
+              className={`rounded px-2.5 py-1 text-[11.5px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                hubTab === 'legacy'
+                  ? 'bg-white text-[#1967D2] shadow-xs ring-1 ring-[#DDE3EA]'
+                  : 'text-[#475569] hover:text-[#0F172A]'
+              }`}
+            >
+              Legacy 81-Col CSV
+            </button>
+          </div>
+        }
+      />
 
       {hubTab === 'templates' ? (
         <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 space-y-5 pb-2">

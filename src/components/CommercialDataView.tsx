@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ModuleHeader } from './ModuleHeader';
 import {
   api,
   type DeploymentItem,
@@ -62,40 +63,36 @@ export function CommercialDataView({
 
   return (
     <div className="lg:h-full lg:min-h-0 flex flex-col gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-4 shrink-0">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">Commercial Data</h1>
-          <p className="text-sm text-[#64748B] mt-0.5">
-            Restricted to Accounts, Commercial, and Admin teams. Master client rate cards, benchmarking, and IT deployment margins.
-          </p>
-        </div>
-
-        {/* Clean segmented module switcher matching sample structure */}
-        <div className="inline-flex bg-white border border-[#E2E8F0] rounded-lg p-1 gap-1 shrink-0">
-          <button
-            onClick={() => setTab('rates')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              tab === 'rates'
-                ? 'bg-[#1D4ED8] text-white'
-                : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]'
-            }`}
-          >
-            <DollarSign className="w-3.5 h-3.5" />
-            <span>Rate Cards MDB</span>
-          </button>
-          <button
-            onClick={() => setTab('deployments')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              tab === 'deployments'
-                ? 'bg-[#1D4ED8] text-white'
-                : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]'
-            }`}
-          >
-            <Server className="w-3.5 h-3.5" />
-            <span>IT Deployments</span>
-          </button>
-        </div>
-      </div>
+      <ModuleHeader
+        title="Commercial Data"
+        subtitle="Master client rate cards, benchmarking, and IT deployment margins (Accounts, Commercial & Admin)."
+        actions={
+          <div className="inline-flex bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-0.5 gap-0.5 shrink-0">
+            <button
+              onClick={() => setTab('rates')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11.5px] font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                tab === 'rates'
+                  ? 'bg-[#1D4ED8] text-white'
+                  : 'text-[#475569] hover:text-[#0F172A] hover:bg-white'
+              }`}
+            >
+              <DollarSign className="w-3.5 h-3.5" />
+              <span>Rate Cards</span>
+            </button>
+            <button
+              onClick={() => setTab('deployments')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11.5px] font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                tab === 'deployments'
+                  ? 'bg-[#1D4ED8] text-white'
+                  : 'text-[#475569] hover:text-[#0F172A] hover:bg-white'
+              }`}
+            >
+              <Server className="w-3.5 h-3.5" />
+              <span>IT Deployments</span>
+            </button>
+          </div>
+        }
+      />
 
       {error ? (
         <div className="bg-white border border-[#FECACA] rounded-lg p-6 text-sm text-[#B91C1C] shrink-0">

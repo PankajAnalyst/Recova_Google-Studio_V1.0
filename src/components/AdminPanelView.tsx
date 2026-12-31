@@ -1,4 +1,5 @@
 import { CustomSelect } from './CustomSelect';
+import { ModuleHeader } from './ModuleHeader';
 import { useCallback, useEffect, useState } from 'react';
 import {
   api,
@@ -307,21 +308,19 @@ export function AdminPanelView({
 
   return (
     <div className="lg:h-full lg:min-h-0 flex flex-col gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-3 shrink-0">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">Admin Panel</h1>
-          <p className="text-sm text-[#64748B] mt-0.5">
-            Assign role presets, customize module visibility and actions, and enforce row-level data scope server-side.
-          </p>
-        </div>
-        <button
-          onClick={() => setInviteOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Pre-Assign User Access</span>
-        </button>
-      </div>
+      <ModuleHeader
+        title="Admin Panel"
+        subtitle="Assign role presets, customize module permissions, and enforce server-side row-level data scope."
+        actions={
+          <button
+            onClick={() => setInviteOpen(true)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Pre-Assign Access</span>
+          </button>
+        }
+      />
 
       {/* Sub-tabs */}
       <div className="flex items-center gap-6 border-b border-[#E2E8F0] shrink-0">

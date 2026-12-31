@@ -522,4 +522,18 @@ select:not([multiple]):not([size]).text-\[10px\] {
 :root.dark .bg-\[\#F4F6F8\]\/80 {
   background-color: rgba(51, 65, 85, 0.35) !important;
 }
-
+:root.dark .border-\[\#E6EBF2\],
+:root.dark .border-\[\#E6EBF2\]\/70,
+:root.dark .border-\[\#E6EBF2\]\/80,
+:root.dark .divide-\[\#E6EBF2\] > :not(:last-child) {
+  border-color: #1F2937 !important;
+}
+:root.dark .bg-\[\#E6EBF2\] {
+  background-color: #1F2937 !important;
+}
+:root.dark .bg-\[\#ECFDFB\] {
+  background-color: rgba(0, 123, 131, 0.2) !important;
+}
+:root.dark .hover\:bg-\[\#F6F8FC\]:hover {
+  background-color: #172033 !important;
+}

@@ -19,6 +19,7 @@ import {
 import { BulkImportControls } from './BulkImportControls';
 import { ConfirmDialog, type ConfirmDialogState } from './ConfirmDialog';
 import { EditModeToggle } from './EditModeToggle';
+import { ModuleHeader } from './ModuleHeader';
 import {
   AlertCircle,
   CheckSquare,
@@ -491,47 +492,47 @@ export function CandidatesView({
 
   return (
     <div className="lg:h-full lg:min-h-0 flex flex-col gap-2.5">
-      {/* Compact Header & Toolbar */}
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-baseline gap-2.5 min-w-0">
-          <h1 className="text-lg font-semibold tracking-tight text-[#0F172A] whitespace-nowrap">
-            {hasAllScope ? 'Master Candidate Database' : 'My Candidates'}
-          </h1>
-          <span className="text-xs font-mono tabular-nums text-[#64748B] whitespace-nowrap">
-            {rows.length} / {allRows.length} rows
+      <ModuleHeader
+        title={hasAllScope ? 'Master Candidate Database' : 'My Candidates'}
+        subtitle={
+          <span className="font-mono tabular-nums">
+            {rows.length} / {allRows.length} candidates · Search, filter by column chips, and open any row to view details
           </span>
-          {overdueCount > 0 && (
+        }
+        badge={
+          overdueCount > 0 ? (
             <button
               type="button"
               onClick={() => setColFilter('slaLevel', ['Overdue'])}
-              className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded tabular-nums cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] font-medium text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded tabular-nums cursor-pointer whitespace-nowrap"
             >
               <AlertCircle className="w-3 h-3" />
               {overdueCount} SLA overdue
             </button>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-          {Boolean(user.permissions?.candidates?.canEdit) && (
-            <EditModeToggle active={editMode} onToggle={toggleEditMode} />
-          )}
-          <BulkImportControls
-            moduleKey="candidates"
-            canEdit={Boolean(user.permissions?.candidates?.canEdit)}
-            onImported={onMutated}
-            onExportCsv={user.permissions?.candidates?.canExport !== false ? handleExport : undefined}
-            compact
-          />
-          <button
-            onClick={onOpenAddModal}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Candidate</span>
-          </button>
-        </div>
-      </div>
+          ) : undefined
+        }
+        actions={
+          <>
+            {Boolean(user.permissions?.candidates?.canEdit) && (
+              <EditModeToggle active={editMode} onToggle={toggleEditMode} />
+            )}
+            <BulkImportControls
+              moduleKey="candidates"
+              canEdit={Boolean(user.permissions?.candidates?.canEdit)}
+              onImported={onMutated}
+              onExportCsv={user.permissions?.candidates?.canExport !== false ? handleExport : undefined}
+              compact
+            />
+            <button
+              onClick={onOpenAddModal}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Candidate</span>
+            </button>
+          </>
+        }
+      />
 
       {/* Slim Search + Quick Colorful Filter Trigger Strip */}
       <div className="bg-white border border-[#E2E8F0] rounded-lg px-2.5 py-2 space-y-2">
@@ -837,9 +838,9 @@ export function CandidatesView({
                       />
                     </th>
                   )}
-                  {/* Frozen Candidate */}
+                  {/* Frozen Candidate (with right edge shadow) */}
                   <th
-                    className={`sticky ${editMode ? 'left-[34px]' : 'left-0'} top-0 z-40 w-[166px] min-w-[166px] max-w-[166px] bg-[#F8FAFC] px-2 py-2 whitespace-nowrap border-b border-[#E2E8F0]`}
+                    className={`sticky ${editMode ? 'left-[34px]' : 'left-0'} top-0 z-40 w-[176px] min-w-[176px] max-w-[176px] bg-[#F8FAFC] px-2.5 py-2 whitespace-nowrap border-b border-[#E2E8F0] border-r border-[#CBD5E1] sticky-edge-shadow`}
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span>Candidate</span>
@@ -851,10 +852,8 @@ export function CandidatesView({
                       />
                     </div>
                   </th>
-                  {/* Frozen Client · Position (with edge shadow) */}
-                  <th
-                    className={`sticky ${editMode ? 'left-[200px]' : 'left-[166px]'} top-0 z-40 w-[188px] min-w-[188px] max-w-[188px] bg-[#F8FAFC] px-2 py-2 whitespace-nowrap border-b border-[#E2E8F0] border-r border-[#CBD5E1] sticky-edge-shadow`}
-                  >
+                  {/* Scrollable Client · Position */}
+                  <th className="min-w-[180px] max-w-[220px] bg-[#F8FAFC] px-2.5 py-2 whitespace-nowrap border-b border-[#E2E8F0]">
                     <div className="flex items-center justify-between gap-1">
                       <span>Client · Position</span>
                       <div className="flex items-center gap-0.5">
@@ -981,9 +980,9 @@ export function CandidatesView({
                           />
                         </td>
                       )}
-                      {/* Frozen Candidate */}
+                      {/* Frozen Candidate (with right edge shadow) */}
                       <td
-                        className={`sticky ${editMode ? 'left-[34px]' : 'left-0'} z-10 w-[166px] min-w-[166px] max-w-[166px] px-2 py-1.5 whitespace-nowrap ${stickyCellBg}`}
+                        className={`sticky ${editMode ? 'left-[34px]' : 'left-0'} z-10 w-[176px] min-w-[176px] max-w-[176px] px-2.5 py-1.5 whitespace-nowrap border-r border-[#CBD5E1] sticky-edge-shadow ${stickyCellBg}`}
                       >
                         <div className="flex items-center gap-1 min-w-0">
                           <span className="text-xs font-medium text-[#0F172A] truncate">
@@ -1002,10 +1001,8 @@ export function CandidatesView({
                           {[row.currentLocation || '—', row.resumeSource || '—'].join(' · ')}
                         </div>
                       </td>
-                      {/* Frozen Client · Position */}
-                      <td
-                        className={`sticky ${editMode ? 'left-[200px]' : 'left-[166px]'} z-10 w-[188px] min-w-[188px] max-w-[188px] px-2 py-1.5 whitespace-nowrap border-r border-[#CBD5E1] sticky-edge-shadow ${stickyCellBg}`}
-                      >
+                      {/* Scrollable Client · Position */}
+                      <td className="min-w-[180px] max-w-[220px] px-2.5 py-1.5 whitespace-nowrap">
                         <div className="text-xs font-medium text-[#334155] truncate">
                           {row.clientName}
                         </div>

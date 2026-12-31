@@ -1,4 +1,5 @@
 import { CustomSelect } from './CustomSelect';
+import { ModuleHeader } from './ModuleHeader';
 import { useEffect, useState } from 'react';
 import { api, type EmployeeItem } from '../lib/api';
 import { EXIT_TYPES, calculateDaysSince, formatDateShort, todayIso } from '../shared/ats';
@@ -87,28 +88,26 @@ export function JoinedEmployeesView({
 
   return (
     <div className="lg:h-full lg:min-h-0 flex flex-col gap-3">
-      <div className="shrink-0 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">Joined Employees</h1>
-          <p className="text-sm text-[#64748B] mt-0.5">
-            Dedicated roster of onboarded candidates with client assignment, recruiter credit, tenure, and exit initiation.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <BulkImportControls
-            moduleKey="joined"
-            canEdit={canEdit}
-            onImported={onMutated}
-            compact
-          />
-          <button
-            onClick={onJumpToExits}
-            className="text-xs font-medium text-[#1967D2] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            View Exit Management →
-          </button>
-        </div>
-      </div>
+      <ModuleHeader
+        title="Joined Employees"
+        subtitle="Dedicated roster of onboarded candidates with client assignment, recruiter credit, tenure, and exit initiation."
+        actions={
+          <>
+            <BulkImportControls
+              moduleKey="joined"
+              canEdit={canEdit}
+              onImported={onMutated}
+              compact
+            />
+            <button
+              onClick={onJumpToExits}
+              className="inline-flex items-center px-2.5 py-1.5 text-xs font-medium text-[#1967D2] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Exit Management →
+            </button>
+          </>
+        }
+      />
 
       {/* Status tabs */}
       <div className="shrink-0 flex items-center gap-5 border-b border-[#E2E8F0] overflow-x-auto">

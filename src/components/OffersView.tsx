@@ -1,4 +1,5 @@
 import { CustomSelect } from './CustomSelect';
+import { ModuleHeader } from './ModuleHeader';
 import { useEffect, useState } from 'react';
 import { api, type OfferQueueItem } from '../lib/api';
 import {
@@ -193,22 +194,18 @@ export function OffersView({
 
   return (
     <div className="lg:h-full lg:min-h-0 flex flex-col gap-3">
-      <div className="shrink-0 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">
-            Offers &amp; Pre-Onboarding DOJ
-          </h1>
-          <p className="text-sm text-[#64748B] mt-0.5">
-            Track client selections, offer release, acceptance status, BGV, documents, and convert confirmed joiners into Joined Employees.
-          </p>
-        </div>
-        <BulkImportControls
-          moduleKey="offers"
-          canEdit={canEdit}
-          onImported={onMutated}
-          compact
-        />
-      </div>
+      <ModuleHeader
+        title="Offers & Pre-Onboarding DOJ"
+        subtitle="Track client selections, offer release, acceptance status, BGV, documents, and convert confirmed joiners."
+        actions={
+          <BulkImportControls
+            moduleKey="offers"
+            canEdit={canEdit}
+            onImported={onMutated}
+            compact
+          />
+        }
+      />
 
       <div className="flex-1 min-h-[240px] lg:min-h-0 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden flex flex-col">
         {error ? (

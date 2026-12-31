@@ -57,6 +57,7 @@ import { CommercialDataView } from './components/CommercialDataView';
 import { AdminPanelView } from './components/AdminPanelView';
 import { AddCandidateModal } from './components/AddCandidateModal';
 import { CandidateDrawer } from './components/CandidateDrawer';
+import { TopHeaderProvider } from './components/ModuleHeader';
 
 type ViewId =
   | 'dashboard'
@@ -77,9 +78,10 @@ type NavCategoryKey = 'overview' | 'recruitment' | 'hrops' | 'commercial' | 'adm
 interface NavGroupConfig {
   key: NavCategoryKey;
   label: string;
-  sectionBgClass: string;
+  headerBgClass: string;
   headerTextClass: string;
   dotClass: string;
+  accentBarClass: string;
   activeBgClass: string;
   activeTextClass: string;
   activeIconClass: string;
@@ -116,6 +118,8 @@ export default function App() {
   const dupButtonRef = useRef<HTMLButtonElement | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [headerTitleEl, setHeaderTitleEl] = useState<HTMLElement | null>(null);
+  const [headerActionsEl, setHeaderActionsEl] = useState<HTMLElement | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -315,11 +319,12 @@ export default function App() {
     {
       key: 'overview',
       label: 'Overview',
-      sectionBgClass: 'bg-[#F1F5F9]/85 border-[#E2E8F0]',
+      headerBgClass: 'bg-[#F1F5F9]/85',
       headerTextClass: 'text-[#475569]',
-      dotClass: 'bg-[#1A73E8]',
-      activeBgClass: 'bg-white shadow-xs ring-1 ring-[#DCEAFE]',
-      activeTextClass: 'text-[#1967D2]',
+      dotClass: 'bg-[#1A73E8] dark:bg-[#60A5FA]',
+      accentBarClass: 'bg-[#1A73E8] dark:bg-[#60A5FA]',
+      activeBgClass: 'bg-[#EFF6FF]',
+      activeTextClass: 'text-[#1557B0]',
       activeIconClass: 'text-[#1A73E8]',
       hoverIconClass: 'group-hover:text-[#1A73E8]',
       kickerClass: 'bg-[#E8F0FE] text-[#1967D2] border-[#BFDBFE]',
@@ -328,10 +333,11 @@ export default function App() {
     {
       key: 'recruitment',
       label: 'Recruitment',
-      sectionBgClass: 'bg-[#F0F6FF] border-[#DCEAFE]',
+      headerBgClass: 'bg-[#F0F6FF]',
       headerTextClass: 'text-[#1967D2]',
-      dotClass: 'bg-[#1A73E8]',
-      activeBgClass: 'bg-[#DCEAFE]/90',
+      dotClass: 'bg-[#1A73E8] dark:bg-[#60A5FA]',
+      accentBarClass: 'bg-[#1A73E8] dark:bg-[#60A5FA]',
+      activeBgClass: 'bg-[#EFF6FF]',
       activeTextClass: 'text-[#1557B0]',
       activeIconClass: 'text-[#1A73E8]',
       hoverIconClass: 'group-hover:text-[#1A73E8]',
@@ -352,10 +358,11 @@ export default function App() {
     {
       key: 'hrops',
       label: 'HR Operations',
-      sectionBgClass: 'bg-[#EEF9FA] border-[#CFF0F3]',
+      headerBgClass: 'bg-[#EEF9FA]',
       headerTextClass: 'text-[#007B83]',
-      dotClass: 'bg-[#007B83]',
-      activeBgClass: 'bg-[#CFF0F3]/80',
+      dotClass: 'bg-[#007B83] dark:bg-[#2DD4BF]',
+      accentBarClass: 'bg-[#007B83] dark:bg-[#2DD4BF]',
+      activeBgClass: 'bg-[#ECFDFB]',
       activeTextClass: 'text-[#0F5F66]',
       activeIconClass: 'text-[#007B83]',
       hoverIconClass: 'group-hover:text-[#007B83]',
@@ -368,10 +375,11 @@ export default function App() {
     {
       key: 'commercial',
       label: 'Commercial & Accounts',
-      sectionBgClass: 'bg-[#F2F3FF] border-[#DFE2FE]',
+      headerBgClass: 'bg-[#F2F3FF]',
       headerTextClass: 'text-[#4F46E5]',
-      dotClass: 'bg-[#4F46E5]',
-      activeBgClass: 'bg-[#E0E4FF]/85',
+      dotClass: 'bg-[#4F46E5] dark:bg-[#818CF8]',
+      accentBarClass: 'bg-[#4F46E5] dark:bg-[#818CF8]',
+      activeBgClass: 'bg-[#EEF2FF]',
       activeTextClass: 'text-[#3730A3]',
       activeIconClass: 'text-[#4F46E5]',
       hoverIconClass: 'group-hover:text-[#4F46E5]',
@@ -381,10 +389,11 @@ export default function App() {
     {
       key: 'admin',
       label: 'Administration',
-      sectionBgClass: 'bg-[#F4F6F8] border-[#E2E6EC]',
+      headerBgClass: 'bg-[#F4F6F8]',
       headerTextClass: 'text-[#475569]',
-      dotClass: 'bg-[#64748B]',
-      activeBgClass: 'bg-[#E4E8EE]/90',
+      dotClass: 'bg-[#64748B] dark:bg-[#94A3B8]',
+      accentBarClass: 'bg-[#334155] dark:bg-[#94A3B8]',
+      activeBgClass: 'bg-[#F1F5F9]',
       activeTextClass: 'text-[#0F172A]',
       activeIconClass: 'text-[#334155]',
       hoverIconClass: 'group-hover:text-[#0F172A]',
@@ -495,20 +504,32 @@ export default function App() {
         </div>
       )}
 
-      {/* Categorized Navigation with soft tinted section cards */}
-      <nav className="flex-1 overflow-y-auto py-2.5 px-2 space-y-3">
-        {visibleGroups.map((group) => (
+      {/* Flat Categorized Navigation — hairline dividers, shaded headers & crisp left active indicator bar */}
+      <nav className="flex-1 overflow-y-auto py-1.5 px-0">
+        {visibleGroups.map((group, idx) => (
           <div
             key={group.key}
-            className={`rounded-xl border ${group.sectionBgClass} ${
-              collapsed ? 'p-1' : 'p-1.5'
-            }`}
+            className={`${idx > 0 ? 'mt-1.5 border-t border-[#E6EBF2]' : ''}`}
           >
             {!collapsed && (
-              <div className="flex items-center gap-1.5 px-2 pt-0.5 pb-1 whitespace-nowrap">
-                <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${group.dotClass}`} />
+              <div
+                className={`relative flex items-center gap-2 pl-4 pr-3 py-1.5 mb-0.5 whitespace-nowrap border-b border-[#E6EBF2]/80 ${group.headerBgClass}`}
+              >
                 <span
-                  className={`text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${group.headerTextClass}`}
+                  aria-hidden="true"
+                  className={`absolute left-0 top-0 bottom-0 w-[3px] ${group.accentBarClass}`}
+                />
+                <span
+                  className={`font-mono text-[9px] font-bold tabular-nums tracking-[0.06em] opacity-75 shrink-0 ${group.headerTextClass}`}
+                >
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`h-2.5 w-px shrink-0 opacity-25 ${group.dotClass}`}
+                />
+                <span
+                  className={`text-[9px] font-bold uppercase tracking-[0.14em] whitespace-nowrap ${group.headerTextClass}`}
                 >
                   {group.label}
                 </span>
@@ -524,14 +545,20 @@ export default function App() {
                     key={item.id}
                     onClick={() => navigate(item.id)}
                     title={collapsed ? `${group.label} · ${item.label}` : undefined}
-                    className={`group w-full flex items-center ${
-                      collapsed ? 'justify-center' : ''
-                    } gap-2 px-2 py-[6px] rounded-lg text-[12.5px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`relative group w-full flex items-center ${
+                      collapsed ? 'justify-center px-0' : 'pl-4 pr-3'
+                    } gap-2.5 py-[7px] text-[12.5px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       active
                         ? `${group.activeBgClass} ${group.activeTextClass} font-semibold`
-                        : 'text-[#334155] font-medium hover:bg-white/75 hover:text-[#0F172A]'
+                        : 'text-[#334155] font-medium hover:bg-[#F8FAFC] hover:text-[#0F172A]'
                     }`}
                   >
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className={`absolute left-0 top-1 bottom-1 w-[3px] rounded-r-full ${group.accentBarClass}`}
+                      />
+                    )}
                     <Icon
                       className={`w-4 h-4 shrink-0 transition-colors ${
                         active ? group.activeIconClass : `text-[#64748B] ${group.hoverIconClass}`
@@ -581,7 +608,7 @@ export default function App() {
       {/* Desktop Sidebar — auto-fits snugly to longest label when expanded */}
       <aside
         className={`hidden lg:block shrink-0 transition-[width] duration-150 ${
-          sidebarCollapsed ? 'w-16' : 'w-fit min-w-[198px] max-w-[228px]'
+          sidebarCollapsed ? 'w-16' : 'w-fit min-w-[206px] max-w-[254px]'
         } sticky top-0 h-screen`}
       >
         {sidebarContent(sidebarCollapsed)}
@@ -590,7 +617,7 @@ export default function App() {
       {/* Mobile Sidebar */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-40 lg:hidden flex">
-          <div className="w-fit min-w-[208px] max-w-[248px] h-full">{sidebarContent(false)}</div>
+          <div className="w-fit min-w-[214px] max-w-[264px] h-full">{sidebarContent(false)}</div>
           <div
             className="flex-1 bg-[#0F172A]/25"
             onClick={() => setMobileMenuOpen(false)}
@@ -600,8 +627,9 @@ export default function App() {
 
       {/* Main Content — full-bleed viewport-locked desktop shell */}
       <div className="flex-1 min-w-0 min-h-0 flex flex-col lg:h-screen lg:overflow-hidden">
-        <header className="h-14 shrink-0 bg-white border-b border-[#DDE3EA] px-4 lg:px-5 flex items-center justify-between gap-4 sticky top-0 z-30">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <header className="min-h-[56px] shrink-0 bg-white border-b border-[#DDE3EA] px-3 sm:px-4 lg:px-5 py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-2 sticky top-0 z-30">
+          {/* Left: Hamburger + Active Module Title & Subtitle Portal */}
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <button
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
@@ -609,20 +637,16 @@ export default function App() {
             >
               <Menu className="w-4.5 h-4.5" />
             </button>
-            <div className="flex items-center gap-2 text-xs text-[#64748B] truncate">
-              <span
-                className={`hidden sm:inline-flex items-center rounded border px-1.5 py-0.5 text-[10.5px] font-semibold tracking-wide ${activeGroup.kickerClass}`}
-              >
-                {activeGroup.label}
-              </span>
-              <span className="hidden sm:inline text-[#CBD5E1]">/</span>
-              <span className="text-[13.5px] font-semibold text-[#0F172A] truncate">
-                {activeLabel}
-              </span>
-            </div>
+            <div ref={setHeaderTitleEl} className="min-w-0 flex-1" />
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right: Module Actions Portal + Divider + Dev Role Switcher + Theme Toggle */}
+          <div className="flex flex-wrap lg:flex-nowrap items-center justify-end gap-1.5 sm:gap-2 shrink-0 w-full sm:w-auto">
+            <div
+              ref={setHeaderActionsEl}
+              className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 empty:hidden"
+            />
+            <span className="hidden sm:block h-5 w-px bg-[#E2E8F0] shrink-0" aria-hidden="true" />
             {import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEV_AUTH === 'true' && devPersona && (
               <label
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-2 py-1 text-[11px] font-semibold text-[#B45309]"
@@ -663,6 +687,7 @@ export default function App() {
         )}
 
         <main className="flex-1 min-h-0 w-full max-w-none p-2.5 lg:p-3.5 overflow-y-auto lg:overflow-hidden flex flex-col">
+          <TopHeaderProvider titleEl={headerTitleEl} actionsEl={headerActionsEl}>
           {!perms[view as ModuleKey]?.canView ? (
             <div className="bg-white border border-[#FECACA] rounded-xl p-8 max-w-lg space-y-2">
               <h2 className="text-base font-semibold text-[#B91C1C]">Access Restricted</h2>
@@ -770,6 +795,7 @@ export default function App() {
               onPermissionsChanged={handleMutated}
             />
           )}
+          </TopHeaderProvider>
         </main>
       </div>
 

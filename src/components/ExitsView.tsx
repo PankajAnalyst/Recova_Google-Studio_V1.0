@@ -1,4 +1,5 @@
 import { CustomSelect } from './CustomSelect';
+import { ModuleHeader } from './ModuleHeader';
 import { useEffect, useState } from 'react';
 import { api, type ExitItem } from '../lib/api';
 import { FNF_STATUS_OPTIONS, formatDateShort } from '../shared/ats';
@@ -105,33 +106,31 @@ export function ExitsView({ onNotify, refreshKey, onMutated, canEdit = true }: E
 
   return (
     <div className="lg:h-full lg:min-h-0 flex flex-col gap-3">
-      <div className="shrink-0 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">Exit Management</h1>
-          <p className="text-sm text-[#64748B] mt-0.5">
-            Track notice period, last working day, asset return, full-and-final settlement, and spin up replacement openings in one click.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {canEdit && (
-            <EditModeToggle
-              active={editMode}
-              onToggle={() => setEditMode((v) => !v)}
-              title={
-                editMode
-                  ? 'Lock inline exit status and asset toggles'
-                  : 'Enable inline asset return and F&F status editing'
-              }
+      <ModuleHeader
+        title="Exit Management"
+        subtitle="Track notice period, last working day, asset return, F&F settlement, and spin up replacement openings."
+        actions={
+          <>
+            {canEdit && (
+              <EditModeToggle
+                active={editMode}
+                onToggle={() => setEditMode((v) => !v)}
+                title={
+                  editMode
+                    ? 'Lock inline exit status and asset toggles'
+                    : 'Enable inline asset return and F&F status editing'
+                }
+              />
+            )}
+            <BulkImportControls
+              moduleKey="exits"
+              canEdit={canEdit}
+              onImported={onMutated}
+              compact
             />
-          )}
-          <BulkImportControls
-            moduleKey="exits"
-            canEdit={canEdit}
-            onImported={onMutated}
-            compact
-          />
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <div className="flex-1 min-h-[240px] lg:min-h-0 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden flex flex-col">
         {error ? (

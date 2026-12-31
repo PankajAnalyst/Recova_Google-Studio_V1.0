@@ -1,4 +1,5 @@
 import { CustomSelect } from './CustomSelect';
+import { ModuleHeader } from './ModuleHeader';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -320,59 +321,56 @@ export function InternalInterviewTrackerView({
 
   return (
     <div className="lg:h-full lg:min-h-0 flex flex-col gap-3">
-      {/* Header */}
-      <div className="shrink-0 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-bold tracking-tight text-[#0F172A]">
-            Internal Interview Tracker
-          </h1>
-          <p className="text-xs text-[#64748B]">
-            Scorecards gate progression into Eligible for Client. Group by Status or Position to clear bottlenecks fast.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {summary.overdueCount > 0 && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-md tabular-nums">
-              <AlertCircle className="w-3.5 h-3.5" />
+      <ModuleHeader
+        title="Internal Interview Tracker"
+        subtitle="Scorecards gate progression into Eligible for Client. Group by Status or Position to clear bottlenecks fast."
+        badge={
+          summary.overdueCount > 0 ? (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] font-medium text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded tabular-nums whitespace-nowrap">
+              <AlertCircle className="w-3 h-3" />
               {summary.overdueCount} SLA overdue
             </span>
-          )}
-          <button
-            onClick={onJumpToClientTracker}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-md cursor-pointer"
-          >
-            <span>Client Tracker</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-          {permission.canEdit && (
-            <EditModeToggle
-              active={editMode}
-              onToggle={toggleEditMode}
-              title={
-                editMode
-                  ? 'Exit Edit Mode and clear selections'
-                  : 'Enable bulk selection checkboxes for sharing with clients'
-              }
-            />
-          )}
-          <BulkImportControls
-            moduleKey="internal_interviews"
-            canEdit={permission.canEdit}
-            onImported={onMutated}
-            onExportCsv={permission.canExport ? handleExport : undefined}
-            compact
-          />
-          {permission.canEdit && (
+          ) : undefined
+        }
+        actions={
+          <>
             <button
-              onClick={openPullModal}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md cursor-pointer"
+              onClick={onJumpToClientTracker}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>Add to Internal Tracker</span>
+              <span>Client Tracker</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
-          )}
-        </div>
-      </div>
+            {permission.canEdit && (
+              <EditModeToggle
+                active={editMode}
+                onToggle={toggleEditMode}
+                title={
+                  editMode
+                    ? 'Exit Edit Mode and clear selections'
+                    : 'Enable bulk selection checkboxes for sharing with clients'
+                }
+              />
+            )}
+            <BulkImportControls
+              moduleKey="internal_interviews"
+              canEdit={permission.canEdit}
+              onImported={onMutated}
+              onExportCsv={permission.canExport ? handleExport : undefined}
+              compact
+            />
+            {permission.canEdit && (
+              <button
+                onClick={openPullModal}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>Add to Internal Tracker</span>
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* 3-Tab Segmented Switcher */}
       <div className="shrink-0 grid grid-cols-1 md:grid-cols-3 gap-2">

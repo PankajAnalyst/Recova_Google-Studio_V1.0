@@ -1,4 +1,5 @@
 import { CustomSelect } from './CustomSelect';
+import { ModuleHeader } from './ModuleHeader';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -332,42 +333,39 @@ export function ClientInterviewTrackerView({
 
   return (
     <div className="lg:h-full lg:min-h-0 flex flex-col gap-2.5">
-      {/* Header */}
-      <div className="shrink-0 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-bold tracking-tight text-[#0F172A]">
-            Client Interview Tracker
-          </h1>
-          <p className="text-xs text-[#64748B]">
-            Update client round stages inline, group by Status or Position, and inspect full multi-round scorecards in the History Drawer.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {summary.overdueCount > 0 && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-md tabular-nums">
-              <AlertCircle className="w-3.5 h-3.5" />
+      <ModuleHeader
+        title="Client Interview Tracker"
+        subtitle="Update client round stages inline, group by Status or Position, and inspect full multi-round scorecards."
+        badge={
+          summary.overdueCount > 0 ? (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] font-medium text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded tabular-nums whitespace-nowrap">
+              <AlertCircle className="w-3 h-3" />
               {summary.overdueCount} SLA overdue
             </span>
-          )}
-          <button
-            onClick={onJumpToOffers}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-md cursor-pointer"
-          >
-            <span>Offers &amp; DOJ</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-          {permission.canEdit && (
-            <EditModeToggle active={editMode} onToggle={toggleEditMode} />
-          )}
-          <BulkImportControls
-            moduleKey="client_interviews"
-            canEdit={permission.canEdit}
-            onImported={onMutated}
-            onExportCsv={permission.canExport ? handleExport : undefined}
-            compact
-          />
-        </div>
-      </div>
+          ) : undefined
+        }
+        actions={
+          <>
+            <button
+              onClick={onJumpToOffers}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#E2E8F0] hover:bg-[#F8FAFC] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>Offers &amp; DOJ</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+            {permission.canEdit && (
+              <EditModeToggle active={editMode} onToggle={toggleEditMode} />
+            )}
+            <BulkImportControls
+              moduleKey="client_interviews"
+              canEdit={permission.canEdit}
+              onImported={onMutated}
+              onExportCsv={permission.canExport ? handleExport : undefined}
+              compact
+            />
+          </>
+        }
+      />
 
       {/* KPI Strip */}
       <div className="shrink-0 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-9 gap-2">

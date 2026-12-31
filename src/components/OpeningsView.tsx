@@ -1,4 +1,5 @@
 import { CustomSelect } from './CustomSelect';
+import { ModuleHeader } from './ModuleHeader';
 import { useMemo, useState } from 'react';
 import {
   ChevronDown,
@@ -630,54 +631,49 @@ export function OpeningsView({
 
   return (
     <div className="lg:h-full lg:min-h-0 flex flex-col gap-2.5">
-      {/* Page Header */}
-      <div className="shrink-0 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">
-            Job Openings &amp; Requisitions
-          </h1>
-          <p className="text-xs text-[#64748B] mt-0.5">
-            Synced with the Openings + JD tracker: skills, must-haves, budgets, links, and hiring statuses across {clients.length} clients.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {canEditOpenings && (
-            <EditModeToggle
-              active={editMode}
-              onToggle={() => setEditMode((v) => !v)}
-              title={
-                editMode
-                  ? 'Lock inline status dropdowns'
-                  : 'Enable inline status dropdown editing in the openings table'
-              }
+      <ModuleHeader
+        title="Job Openings & Requisitions"
+        subtitle={`Synced across ${clients.length} clients · skills, must-haves, budgets, JD links, and hiring statuses`}
+        actions={
+          <>
+            {canEditOpenings && (
+              <EditModeToggle
+                active={editMode}
+                onToggle={() => setEditMode((v) => !v)}
+                title={
+                  editMode
+                    ? 'Lock inline status dropdowns'
+                    : 'Enable inline status dropdown editing in the openings table'
+                }
+              />
+            )}
+            <BulkImportControls
+              moduleKey="openings"
+              canEdit={canEditOpenings}
+              onImported={onMutated}
+              compact
             />
-          )}
-          <BulkImportControls
-            moduleKey="openings"
-            canEdit={canEditOpenings}
-            onImported={onMutated}
-            compact
-          />
-          {canEditOpenings && (
-            <>
-              <button
-                onClick={() => setShowClientModal(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Client</span>
-              </button>
-              <button
-                onClick={openAddModal}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#1A73E8] hover:bg-[#1557B0] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Opening</span>
-              </button>
-            </>
-          )}
-        </div>
-      </div>
+            {canEditOpenings && (
+              <>
+                <button
+                  onClick={() => setShowClientModal(true)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Client</span>
+                </button>
+                <button
+                  onClick={openAddModal}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-white bg-[#1A73E8] hover:bg-[#1557B0] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Opening</span>
+                </button>
+              </>
+            )}
+          </>
+        }
+      />
 
       {/* Compact KPI Strip */}
       <div className="shrink-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">

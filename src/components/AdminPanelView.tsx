@@ -659,15 +659,15 @@ export function AdminPanelView({
 
       {/* Pre-Assign Invite Modal */}
       {inviteOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/40 backdrop-blur-[1px]">
-          <div className="w-full max-w-md bg-white border border-[#DDE3EA] rounded-xl shadow-2xl overflow-hidden">
-            <div className="px-5 py-3.5 bg-[#F0F6FF] border-b border-[#DCEAFE] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0F172A]/40 backdrop-blur-[1px]">
+          <div className="w-full max-w-md max-h-[90dvh] flex flex-col bg-white border border-[#DDE3EA] rounded-xl shadow-2xl overflow-hidden">
+            <div className="shrink-0 px-4 sm:px-5 py-3.5 bg-[#F0F6FF] border-b border-[#DCEAFE] flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-[#0F172A]">Pre-Assign User Access</h3>
-              <button onClick={() => setInviteOpen(false)} className="text-[#64748B] hover:text-[#0F172A] cursor-pointer">
+              <button onClick={() => setInviteOpen(false)} className="text-[#64748B] hover:text-[#0F172A] shrink-0 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleCreateInvite} className="p-5 space-y-3">
+            <form onSubmit={handleCreateInvite} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
               <div className="rounded-lg bg-[#EEF9FA] border border-[#CFF0F3] px-3 py-2 text-xs text-[#0F5F66]">
                 When this person signs in with Google for the first time, they automatically receive this role preset.
               </div>

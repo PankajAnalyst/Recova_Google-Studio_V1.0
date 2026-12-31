@@ -683,8 +683,146 @@ export function CandidatesView({
             )}
           </div>
         ) : (
-          <div className="flex-1 min-h-0 overflow-auto">
-            <table className="w-full text-left border-collapse">
+          <>
+            {/* Mobile Card List (avoids frozen-column blockage on phones) */}
+            <div className="md:hidden divide-y divide-[#DDE3EA] overflow-y-auto flex-1 min-h-0">
+              {rows.map((row) => {
+                const isSelected = selectedIds.includes(row.id);
+                const assigned = Boolean(row.assignedToInternal);
+                const toggleable = canToggleInternal(row);
+                const multiCount = row.candidateSubmissionsCount || 1;
+                return (
+                  <div
+                    key={row.id}
+                    onClick={() => onOpenCandidate(row.id)}
+                    className={`p-3.5 space-y-2.5 transition-colors cursor-pointer ${
+                      isSelected ? 'bg-[#EFF6FF]' : 'bg-white active:bg-[#F0F4F9]'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        {editMode && (
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={() => toggleRow(row.id)}
+                            aria-label={`Select ${row.candidateName}`}
+                            className="mt-0.5 rounded border-[#CBD5E1] cursor-pointer"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-sm font-semibold text-[#0F172A] truncate">
+                              {row.candidateName}
+                            </span>
+                            {multiCount > 1 && (
+                              <span className="text-[10px] font-mono tabular-nums text-[#475569] shrink-0">
+                                {multiCount}×
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-[#475569] truncate">
+                            {row.clientName} · {row.profileName}
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[11px] font-semibold shrink-0 ${
+                          STAGE_TEXT_COLOR[row.currentStage] || 'text-[#334155]'
+                        }`}
+                      >
+                        {row.currentStage}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#475569]">
+                      <span className="font-mono tabular-nums text-[#0F172A]">{row.primaryPhone}</span>
+                      <span>·</span>
+                      <span className="font-mono tabular-nums">
+                        {row.totalExpYears !== null ? `${row.totalExpYears}y` : '—'}
+                      </span>
+                      <span>·</span>
+                      <span className="font-mono tabular-nums">
+                        {row.currentTotalCtc !== null ? row.currentTotalCtc : '—'}/{row.expectedCtc !== null ? row.expectedCtc : '—'}L
+                      </span>
+                      {row.officialNoticeDays !== null && (
+                        <>
+                          <span>·</span>
+                          <span className="font-mono tabular-nums">{row.officialNoticeDays}d NP</span>
+                        </>
+                      )}
+                      {row.sla && row.sla.level !== 'none' && (
+                        <span
+                          className={`inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium border tabular-nums ${
+                            SLA_TONE[row.sla.level] || SLA_TONE.ok
+                          }`}
+                        >
+                          {row.sla.daysInStage}d{row.sla.level === 'overdue' ? ' overdue' : ''}
+                        </span>
+                      )}
+                    </div>
+
+                    {row.skills.length > 0 && (
+                      <div className="text-[11px] text-[#64748B] truncate">
+                        {row.skills
+                          .slice(0, 4)
+                          .map((s) => s.skillName)
+                          .join(' · ')}
+                      </div>
+                    )}
+
+                    <div
+                      className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#F0F4F9]"
+                      onClick={editMode ? (e) => e.stopPropagation() : undefined}
+                    >
+                      <div className="text-[10.5px] text-[#64748B] truncate">
+                        {showOwnerCol ? `${row.ownerName} · ` : ''}
+                        {formatDateShort(row.sourcedDate)}
+                      </div>
+
+                      {editMode ? (
+                        <div className="flex items-center gap-1.5">
+                          {toggleable && (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleInternal(row)}
+                              disabled={rowBusyId === row.id}
+                              className={`inline-flex items-center gap-1 px-2 py-1 text-[10.5px] font-medium rounded border cursor-pointer disabled:opacity-50 ${
+                                assigned
+                                  ? 'bg-[#ECFDF5] text-[#047857] border-[#6EE7B7]'
+                                  : 'bg-white text-[#1D4ED8] border-[#93C5FD]'
+                              }`}
+                            >
+                              {assigned ? 'Unassign' : 'Assign Internal'}
+                            </button>
+                          )}
+                          <CustomSelect
+                            value={row.clientStageStatus}
+                            onChange={(e) => handleQuickClientStage(row, e.target.value)}
+                            className="h-7 px-2 text-[11px] bg-white border border-[#DDE3EA] rounded text-[#334155] max-w-[140px]"
+                          >
+                            {CLIENT_STAGE_OPTIONS.map((cs) => (
+                              <option key={cs} value={cs}>
+                                {cs}
+                              </option>
+                            ))}
+                          </CustomSelect>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] font-medium text-[#334155]">
+                          {row.clientStageStatus || 'NA'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Spreadsheet Table */}
+            <div className="hidden md:block flex-1 min-h-0 overflow-auto">
+              <table className="w-full text-left border-collapse">
               <thead className="sticky top-0 z-20 bg-[#F8FAFC]">
                 <tr className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B] border-b border-[#E2E8F0]">
                   {/* Frozen Checkbox (Edit Mode only) */}
@@ -1006,6 +1144,7 @@ export function CandidatesView({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
       <ConfirmDialog

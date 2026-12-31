@@ -416,7 +416,7 @@ export function InternalInterviewTrackerView({
 
       {/* Filter & Group By Bar */}
       <div className="shrink-0 bg-white border border-[#E2E8F0] rounded-lg p-2.5 flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[180px]">
           <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"

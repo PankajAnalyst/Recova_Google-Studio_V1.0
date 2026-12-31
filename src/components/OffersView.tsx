@@ -227,8 +227,72 @@ export function OffersView({
             </p>
           </div>
         ) : (
-          <div className="flex-1 min-h-0 overflow-auto">
-            <table className="w-full text-left border-collapse">
+          <>
+            {/* Mobile card list */}
+            <div className="md:hidden divide-y divide-[#DDE3EA] overflow-y-auto flex-1 min-h-0">
+              {items.map((item) => (
+                <div key={item.applicationId} className="p-3.5 space-y-2.5 bg-white">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => onOpenCandidate(item.applicationId)}
+                        className="text-sm font-semibold text-[#0F172A] hover:text-[#1D4ED8] text-left truncate block cursor-pointer"
+                      >
+                        {item.candidateName}
+                      </button>
+                      <div className="text-xs text-[#475569] truncate">
+                        {item.clientName} · {item.profileName}
+                      </div>
+                    </div>
+                    <span className="text-xs font-mono tabular-nums font-semibold text-[#0F172A] shrink-0">
+                      {item.offeredTotalCtc !== null ? `${item.offeredTotalCtc} LPA` : '—'}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#475569]">
+                    <span className="font-medium text-[#334155]">
+                      {item.employeeCode
+                        ? `Joined (${item.employeeCode})`
+                        : item.acceptanceStatus || 'Pending Offer'}
+                    </span>
+                    <span>·</span>
+                    <span className="font-mono tabular-nums">
+                      DOJ: {formatDateShort(item.expectedDoj || item.actualDoj)}
+                    </span>
+                    <span>·</span>
+                    <span>BGV: {item.bgvStatus || 'Pending'}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#F0F4F9]">
+                    <span className="text-[11px] text-[#64748B]">
+                      {item.docsCollected ? 'Docs OK' : 'Docs Pending'} · {item.mailAckReceived ? 'Ack OK' : 'Ack Pending'}
+                    </span>
+                    <div className="inline-flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(item)}
+                        className="text-xs font-medium text-[#1D4ED8] hover:underline cursor-pointer"
+                      >
+                        Edit Offer
+                      </button>
+                      {!item.employeeId && (
+                        <button
+                          type="button"
+                          onClick={() => openJoin(item)}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[#15803D] hover:underline cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Join
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop table */}
+            <div className="hidden md:block flex-1 min-h-0 overflow-auto">
+              <table className="w-full text-left border-collapse">
               <thead className="sticky top-0 z-10 bg-[#F0F4F9] border-b border-[#DDE3EA]">
                 <tr className="text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
                   <th className="px-4 py-2.5">Candidate</th>
@@ -298,27 +362,28 @@ export function OffersView({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
       {/* Edit Offer Modal */}
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/40 backdrop-blur-[1px]">
-          <div className="w-full max-w-lg bg-white border border-[#DDE3EA] rounded-xl shadow-2xl overflow-hidden">
-            <div className="px-5 py-3.5 bg-[#F0F6FF] border-b border-[#DCEAFE] flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[#0F172A]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0F172A]/40 backdrop-blur-[1px]">
+          <div className="w-full max-w-lg max-h-[90dvh] flex flex-col bg-white border border-[#DDE3EA] rounded-xl shadow-2xl overflow-hidden">
+            <div className="shrink-0 px-4 sm:px-5 py-3.5 bg-[#F0F6FF] border-b border-[#DCEAFE] flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-[#0F172A] truncate">
                 Offer Details · {editing.candidateName}
               </h3>
-              <button onClick={() => setEditing(null)} className="text-[#64748B] hover:text-[#0F172A] cursor-pointer">
+              <button onClick={() => setEditing(null)} className="text-[#64748B] hover:text-[#0F172A] shrink-0 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleSaveOffer} className="p-5 space-y-3">
+            <form onSubmit={handleSaveOffer} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
               <div className="rounded-xl bg-[#F2F3FF] border border-[#DFE2FE] p-3.5">
                 <div className="text-[10.5px] font-semibold uppercase tracking-wide text-[#3730A3] mb-2">
                   Compensation Breakdown (LPA)
                 </div>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-[11px] font-medium text-[#475569] mb-1">Total CTC</label>
                     <input
@@ -351,7 +416,7 @@ export function OffersView({
                   </div>
                 </div>
               </div>
-              <div className="rounded-xl bg-[#EEF9FA] border border-[#CFF0F3] p-3.5 grid grid-cols-2 gap-3">
+              <div className="rounded-xl bg-[#EEF9FA] border border-[#CFF0F3] p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-medium text-[#475569] mb-1">Release Date</label>
                   <input
@@ -451,15 +516,15 @@ export function OffersView({
 
       {/* Mark Joined Modal */}
       {joining && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/40 backdrop-blur-[1px]">
-          <div className="w-full max-w-md bg-white border border-[#DDE3EA] rounded-xl shadow-2xl overflow-hidden">
-            <div className="px-5 py-3.5 bg-[#ECFDF5] border-b border-[#BBF7D0] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0F172A]/40 backdrop-blur-[1px]">
+          <div className="w-full max-w-md max-h-[90dvh] flex flex-col bg-white border border-[#DDE3EA] rounded-xl shadow-2xl overflow-hidden">
+            <div className="shrink-0 px-4 sm:px-5 py-3.5 bg-[#ECFDF5] border-b border-[#BBF7D0] flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-[#0F172A]">Confirm Onboarding</h3>
-              <button onClick={() => setJoining(null)} className="text-[#64748B] hover:text-[#0F172A] cursor-pointer">
+              <button onClick={() => setJoining(null)} className="text-[#64748B] hover:text-[#0F172A] shrink-0 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleMarkJoined} className="p-5 space-y-3">
+            <form onSubmit={handleMarkJoined} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
               <div className="rounded-lg bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2 text-xs text-[#78350F]">
                 Creates an employee record for <strong>{joining.candidateName}</strong> in Joined Employees with an auto-generated employee code.
               </div>

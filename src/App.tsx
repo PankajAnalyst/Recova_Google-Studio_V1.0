@@ -145,6 +145,21 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  // Lock background scroll & close mobile drawer on Escape
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [mobileMenuOpen]);
+
   const loadWorkspaceMeta = useCallback(async () => {
     try {
       const meRes = await api.getMe();
@@ -444,6 +459,7 @@ export default function App() {
               type="button"
               onClick={(e) => {
                 dupButtonRef.current = e.currentTarget;
+                if (mobileMenuOpen) setMobileMenuOpen(false);
                 setDupPopoverOpen((o) => !o);
               }}
               aria-expanded={dupPopoverOpen}
@@ -548,7 +564,9 @@ export default function App() {
         )}
         <button
           onClick={() => logOut()}
-          className="w-full flex items-center justify-center lg:justify-start gap-2 px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:text-[#B91C1C] hover:bg-[#FEF2F2] rounded-lg transition-colors cursor-pointer"
+          className={`w-full flex items-center ${
+            collapsed ? 'justify-center' : 'justify-start'
+          } gap-2 px-2.5 py-2 sm:py-1.5 text-xs font-medium text-[#475569] hover:text-[#B91C1C] hover:bg-[#FEF2F2] rounded-lg transition-colors cursor-pointer`}
           title="Sign out"
         >
           <LogOut className="w-3.5 h-3.5 shrink-0" />
@@ -586,9 +604,10 @@ export default function App() {
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-1.5 text-[#475569] hover:bg-[#F0F4F9] rounded-lg cursor-pointer"
+              aria-label="Open navigation menu"
+              className="lg:hidden inline-flex items-center justify-center w-9 h-9 text-[#475569] hover:bg-[#F0F4F9] rounded-lg cursor-pointer shrink-0"
             >
-              <Menu className="w-4 h-4" />
+              <Menu className="w-4.5 h-4.5" />
             </button>
             <div className="flex items-center gap-2 text-xs text-[#64748B] truncate">
               <span
@@ -628,9 +647,9 @@ export default function App() {
               onClick={() => setIsDark((d) => !d)}
               title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
               aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="inline-flex items-center justify-center w-8 h-8 text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] hover:text-[#1967D2] rounded-lg shrink-0 cursor-pointer transition-colors"
+              className="inline-flex items-center justify-center w-9 h-9 sm:w-8 sm:h-8 text-[#334155] bg-white border border-[#DDE3EA] hover:bg-[#F0F4F9] hover:text-[#1967D2] rounded-lg shrink-0 cursor-pointer transition-colors"
             >
-              {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              {isDark ? <Sun className="w-4 h-4 sm:w-3.5 sm:h-3.5" /> : <Moon className="w-4 h-4 sm:w-3.5 sm:h-3.5" />}
             </button>
           </div>
         </header>
@@ -656,6 +675,7 @@ export default function App() {
               onNavigate={navigate}
               onOpenCandidate={setSelectedAppId}
               refreshKey={refreshKey}
+              isDark={isDark}
             />
           ) : view === 'candidates' ? (
             <CandidatesView
@@ -775,7 +795,9 @@ export default function App() {
       {/* Toast */}
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg border text-xs font-medium shadow-md ${
+          role="status"
+          aria-live="polite"
+          className={`fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-5 sm:right-5 sm:max-w-sm z-[150] px-4 py-2.5 rounded-lg border text-xs font-medium shadow-md ${
             toast.type === 'error'
               ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
               : 'bg-white border-[#DDE3EA] text-[#0F172A]'

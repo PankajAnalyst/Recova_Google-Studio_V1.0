@@ -273,7 +273,7 @@ export function CandidateDrawer({
 
         {/* Summary meta strip */}
         {detail && (
-          <div className="px-6 py-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="px-4 sm:px-6 py-2.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[#475569]">
               <span className="font-semibold text-[#0F172A]">{detail.currentStage}</span>
               <span>·</span>
@@ -293,7 +293,7 @@ export function CandidateDrawer({
                 </>
               )}
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2">
               {detail.internalScreening === 'NA' && detail.sharedWithClient !== 'Yes' && (
                 <button
                   onClick={() =>

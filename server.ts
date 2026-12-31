@@ -744,8 +744,11 @@ app.get('/api/duplicates/check', requireAuth, async (req: AuthRequest, res: Resp
     const phone = typeof req.query.phone === 'string' ? req.query.phone : '';
     const email = typeof req.query.email === 'string' ? req.query.email : '';
     const excludeCandidateId =
-      typeof req.query.excludeCandidateId === 'string'
-        ? parseInt(req.query.excludeCandidateId, 10) || undefined
+      typeof req.query.excludeCandidateId === 'string' && /^\d+$/.test(req.query.excludeCandidateId.trim())
+        ? (() => {
+            const n = Number.parseInt(req.query.excludeCandidateId.trim(), 10);
+            return Number.isInteger(n) && n > 0 ? n : undefined;
+          })()
         : undefined;
 
     const matches = await checkDuplicates({
@@ -1045,19 +1048,21 @@ app.get('/api/applications', requireAuth, async (req: AuthRequest, res: Response
 
     const search = typeof req.query.search === 'string' ? req.query.search.trim().toLowerCase() : '';
     const stageFilter = typeof req.query.stage === 'string' ? req.query.stage.trim() : '';
-    const clientIdFilter =
-      typeof req.query.clientId === 'string' ? parseInt(req.query.clientId, 10) || 0 : 0;
-    const openingIdFilter =
-      typeof req.query.openingId === 'string' ? parseInt(req.query.openingId, 10) || 0 : 0;
+    const parseOptionalPositiveInt = (val: unknown): number => {
+      if (typeof val !== 'string') return 0;
+      const trimmed = val.trim();
+      if (!/^\d+$/.test(trimmed)) return 0;
+      const n = Number.parseInt(trimmed, 10);
+      return Number.isInteger(n) && n > 0 ? n : 0;
+    };
+    const clientIdFilter = parseOptionalPositiveInt(req.query.clientId);
+    const openingIdFilter = parseOptionalPositiveInt(req.query.openingId);
     const sourceFilter = typeof req.query.source === 'string' ? req.query.source.trim() : '';
     const workingStatusFilter =
       typeof req.query.workingStatus === 'string' ? req.query.workingStatus.trim() : '';
     const skillFilter =
       typeof req.query.skill === 'string' ? req.query.skill.trim().toLowerCase() : '';
-    const ownerFilter =
-      isAdmin && typeof req.query.ownerUserId === 'string'
-        ? parseInt(req.query.ownerUserId, 10) || 0
-        : 0;
+    const ownerFilter = isAdmin ? parseOptionalPositiveInt(req.query.ownerUserId) : 0;
 
     const conditions = [];
     if (!isAdmin) conditions.push(eq(applications.ownerUserId, currentUser.id));

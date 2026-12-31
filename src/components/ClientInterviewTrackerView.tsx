@@ -370,7 +370,7 @@ export function ClientInterviewTrackerView({
       </div>
 
       {/* KPI Strip */}
-      <div className="shrink-0 grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2">
+      <div className="shrink-0 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-9 gap-2">
         {kpis.map((k) => {
           const active = bucket === k.filter;
           return (
@@ -392,7 +392,7 @@ export function ClientInterviewTrackerView({
 
       {/* Filter & Group By Bar */}
       <div className="shrink-0 bg-white border border-[#E2E8F0] rounded-lg p-2.5 flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[180px]">
           <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"

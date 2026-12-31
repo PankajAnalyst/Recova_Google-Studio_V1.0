@@ -150,8 +150,124 @@ export function ExitsView({ onNotify, refreshKey, onMutated, canEdit = true }: E
             </p>
           </div>
         ) : (
-          <div className="flex-1 min-h-0 overflow-auto">
-            <table className="w-full text-left border-collapse">
+          <>
+            {/* Mobile card list */}
+            <div className="md:hidden divide-y divide-[#DDE3EA] overflow-y-auto flex-1 min-h-0">
+              {exits.map((ex) => (
+                <div key={ex.id} className="p-3.5 space-y-2.5 bg-white">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-[#0F172A] truncate">
+                        {ex.candidateName}
+                      </div>
+                      <div className="text-[11px] font-mono tabular-nums text-[#64748B]">
+                        {ex.employeeCode} · {ex.employeeStatus}
+                      </div>
+                    </div>
+                    <span className="text-[11px] font-medium text-[#334155] shrink-0">
+                      {ex.exitType}
+                    </span>
+                  </div>
+                  <div className="text-xs text-[#475569] truncate">
+                    {ex.clientName} · {ex.designation}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-mono tabular-nums text-[#475569]">
+                    <span>Resigned: {formatDateShort(ex.resignationDate)}</span>
+                    <span>·</span>
+                    <span>LWD: {formatDateShort(ex.actualLwd || ex.officialLwd)}</span>
+                  </div>
+                  {(ex.exitReason || ex.handoverNotes) && (
+                    <div className="text-[11px] text-[#64748B] truncate">
+                      {ex.exitReason || ex.handoverNotes}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#F0F4F9]">
+                    <div className="flex items-center gap-2">
+                      {canEdit && editMode ? (
+                        <label className="inline-flex items-center gap-1.5 text-[11px] text-[#334155]">
+                          <input
+                            type="checkbox"
+                            checked={ex.assetsReturned}
+                            onChange={(e) => {
+                              const nextVal = e.target.checked;
+                              confirmUpdate(
+                                ex,
+                                'Confirm Asset Return Update',
+                                ex.assetsReturned ? 'Assets Returned' : 'Assets Pending',
+                                nextVal ? 'Assets Returned' : 'Assets Pending',
+                                { assetsReturned: nextVal },
+                                `Assets marked ${nextVal ? 'returned' : 'pending'} for ${ex.candidateName}.`,
+                                nextVal ? 'info' : 'warning',
+                              );
+                            }}
+                          />
+                          <span>Assets</span>
+                        </label>
+                      ) : (
+                        <span
+                          className={`inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium border ${
+                            ex.assetsReturned
+                              ? 'bg-[#ECFDF5] text-[#15803D] border-[#BBF7D0]'
+                              : 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]'
+                          }`}
+                        >
+                          {ex.assetsReturned ? 'Assets Returned' : 'Assets Pending'}
+                        </span>
+                      )}
+
+                      {canEdit && editMode ? (
+                        <CustomSelect
+                          value={ex.fnfStatus}
+                          onChange={(e) => {
+                            const nextVal = e.target.value;
+                            if (!nextVal || nextVal === ex.fnfStatus) return;
+                            confirmUpdate(
+                              ex,
+                              'Confirm F&F Status Change',
+                              ex.fnfStatus,
+                              nextVal,
+                              { fnfStatus: nextVal },
+                              `F&F status updated to ${nextVal}.`,
+                              nextVal.toLowerCase().includes('settled') || nextVal.toLowerCase().includes('closed')
+                                ? 'warning'
+                                : 'info',
+                            );
+                          }}
+                          className="h-7 px-2 text-[11px] bg-white border border-[#DDE3EA] rounded text-[#334155]"
+                        >
+                          {FNF_STATUS_OPTIONS.map((f) => (
+                            <option key={f} value={f}>
+                              {f}
+                            </option>
+                          ))}
+                        </CustomSelect>
+                      ) : (
+                        <span className="text-[11px] text-[#475569]">{ex.fnfStatus}</span>
+                      )}
+                    </div>
+
+                    {ex.replacementOpeningId ? (
+                      <span className="text-xs font-mono tabular-nums text-[#15803D]">
+                        Opening #{ex.replacementOpeningId}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleCreateReplacement(ex)}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#1D4ED8] cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Replace
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop table */}
+            <div className="hidden md:block flex-1 min-h-0 overflow-auto">
+              <table className="w-full text-left border-collapse">
               <thead className="sticky top-0 z-10 bg-[#F0F4F9] border-b border-[#DDE3EA]">
                 <tr className="text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
                   <th className="px-4 py-2.5">Employee</th>
@@ -272,6 +388,7 @@ export function ExitsView({ onNotify, refreshKey, onMutated, canEdit = true }: E
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
       <ConfirmDialog

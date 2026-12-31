@@ -557,18 +557,18 @@ export function RateCardsTab({
 
       {/* Add/Edit Rate Card Modal with Auto-Margin Calculator */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/40 backdrop-blur-[1px]">
-          <div className="w-full max-w-lg bg-white border border-[#DDE3EA] rounded-xl shadow-2xl overflow-hidden">
-            <div className="px-5 py-3.5 bg-[#F0F6FF] border-b border-[#DCEAFE] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0F172A]/40 backdrop-blur-[1px]">
+          <div className="w-full max-w-lg max-h-[90dvh] flex flex-col bg-white border border-[#DDE3EA] rounded-xl shadow-2xl overflow-hidden">
+            <div className="shrink-0 px-4 sm:px-5 py-3.5 bg-[#F0F6FF] border-b border-[#DCEAFE] flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-[#0F172A]">
                 {editing ? 'Edit Rate Card & Margin' : 'Add Rate Card'}
               </h3>
-              <button onClick={() => setModalOpen(false)} className="text-[#64748B] hover:text-[#0F172A] cursor-pointer">
+              <button onClick={() => setModalOpen(false)} className="text-[#64748B] hover:text-[#0F172A] shrink-0 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleSave} className="p-5 space-y-3.5">
-              <div className="rounded-xl bg-[#F0F6FF] border border-[#DCEAFE] p-3.5 grid grid-cols-2 gap-3">
+            <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5">
+              <div className="rounded-xl bg-[#F0F6FF] border border-[#DCEAFE] p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-medium text-[#475569] mb-1">Client *</label>
                   <input
@@ -593,7 +593,7 @@ export function RateCardsTab({
                     ))}
                   </CustomSelect>
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="block text-[11px] font-medium text-[#475569] mb-1">Skill Set *</label>
                   <input
                     required
@@ -606,7 +606,7 @@ export function RateCardsTab({
               </div>
 
               {/* Calculator Inputs */}
-              <div className="rounded-xl bg-[#F2F3FF] border border-[#DFE2FE] p-3.5 grid grid-cols-3 gap-3">
+              <div className="rounded-xl bg-[#F2F3FF] border border-[#DFE2FE] p-3.5 grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] font-medium text-[#475569] mb-1">
                     Daily Rate (₹) *

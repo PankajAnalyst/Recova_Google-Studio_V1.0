@@ -27,13 +27,27 @@ export function DuplicateCheckPopover({ open, onClose, anchorRef }: DuplicateChe
       return;
     }
     const updatePosition = () => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      if (vw < 640) {
+        setAnchorPos({ top: 12, left: 8 });
+        return;
+      }
       const el = anchorRef.current;
-      if (!el) return;
+      if (!el) {
+        setAnchorPos({ top: 64, left: Math.max(8, Math.round((vw - Math.min(640, vw - 16)) / 2)) });
+        return;
+      }
       const rect = el.getBoundingClientRect();
-      const popWidth = Math.min(640, window.innerWidth - 16);
+      // If anchor button is detached/hidden (e.g., mobile drawer just closed), center near top
+      if (rect.width === 0 && rect.height === 0) {
+        setAnchorPos({ top: 64, left: Math.max(8, Math.round((vw - Math.min(640, vw - 16)) / 2)) });
+        return;
+      }
+      const popWidth = Math.min(640, vw - 16);
       const preferredLeft = rect.left;
-      const clampedLeft = Math.max(8, Math.min(preferredLeft, window.innerWidth - popWidth - 8));
-      const top = Math.min(rect.bottom + 8, window.innerHeight - 160);
+      const clampedLeft = Math.max(8, Math.min(preferredLeft, vw - popWidth - 8));
+      const top = Math.min(rect.bottom + 8, vh - 220);
       setAnchorPos({ top: Math.max(8, top), left: clampedLeft });
     };
     updatePosition();
@@ -106,10 +120,10 @@ export function DuplicateCheckPopover({ open, onClose, anchorRef }: DuplicateChe
           ? { top: `${anchorPos.top}px`, left: `${anchorPos.left}px` }
           : { top: '64px', left: '12px' }
       }
-      className="fixed z-50 w-[640px] max-w-[calc(100vw-1rem)] max-h-[82vh] flex flex-col bg-white border border-[#DDE3EA] rounded-xl shadow-[0_18px_48px_-12px_rgba(15,23,42,0.22)] overflow-hidden"
+      className="fixed z-50 w-[640px] max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-24px)] sm:max-h-[82vh] flex flex-col bg-white border border-[#DDE3EA] rounded-xl shadow-[0_18px_48px_-12px_rgba(15,23,42,0.22)] overflow-hidden"
     >
       {/* Header */}
-      <div className="px-4 py-3 bg-[#F6F8FC] border-b border-[#DDE3EA] flex items-center justify-between gap-3">
+      <div className="px-4 py-3 bg-[#F0F6FF] border-b border-[#DCEAFE] flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <Search className="w-4 h-4 text-[#1A73E8] shrink-0" />
@@ -255,7 +269,39 @@ export function DuplicateCheckPopover({ open, onClose, anchorRef }: DuplicateChe
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile card list */}
+            <div className="md:hidden divide-y divide-[#F0F4F9]">
+              {matches.map((m) => (
+                <div key={m.candidateId} className="px-4 py-3 space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-[#0F172A] truncate">
+                        {m.candidateName}
+                      </div>
+                      <div className="text-[11px] font-mono text-[#64748B] truncate">
+                        {m.phoneMasked} · {m.emailMasked}
+                      </div>
+                    </div>
+                    <span className="text-[10.5px] font-semibold text-[#B91C1C] capitalize shrink-0">
+                      {m.matchedOn}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-[#334155]">
+                    Owner: <span className="font-semibold text-[#0F172A]">{m.ownerName} {m.isOwnRecord ? '(You)' : ''}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-[#475569]">
+                    <span className="truncate">{m.latestClient || '—'} · {m.latestOpening || '—'}</span>
+                    <span className="font-mono tabular-nums shrink-0">{formatDateShort(m.sourcedDate)}</span>
+                  </div>
+                  <div className="text-[11px] font-medium text-[#0F172A]">
+                    Stage: {m.latestStage || '—'}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop table */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-xs">
                 <thead className="bg-[#F0F4F9] border-b border-[#DDE3EA]">
                   <tr className="text-left text-[11px] font-medium text-[#64748B]">

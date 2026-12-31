@@ -756,7 +756,7 @@ export function OpeningsView({
       <section className="flex-1 min-h-[280px] lg:min-h-0 bg-white border border-[#DDE3EA] rounded-lg overflow-hidden flex flex-col">
         {/* Search & Filter Toolbar */}
         <div className="shrink-0 px-3.5 py-2.5 bg-[#F6F8FC]/60 border-b border-[#DDE3EA] flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
+          <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[200px] sm:max-w-sm">
             <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
